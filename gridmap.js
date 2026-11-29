@@ -347,7 +347,7 @@
   const leg = document.createElement('div'); leg.id = 'gridlegend'; leg.hidden = true;
   host.append(btn, pop, leg);
   pop.innerHTML = `
-<label class="ck"><input type="checkbox" id="g_vert" checked> Vertical wells with logs <span id="g_vn"></span></label>
+<label class="ck"><input type="checkbox" id="g_vert"> Vertical wells with logs <span id="g_vn"></span></label>
 <div id="g_vtools"><button type="button" class="pbtn" id="g_vdl" disabled title="Download the gridded values as CSV">Download grid</button><div id="g_vleg" class="glg"><span class="msg">Legend appears once a grid is built.</span></div></div>
 <h4>Data</h4>
 <input type="file" id="g_file" accept=".csv,text/csv">
