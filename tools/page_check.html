@@ -94,7 +94,7 @@ const f=document.getElementById('f');let errs=[];
    $('aoilb').checked=false;$('aoilb').onchange();ok(!d.querySelector('.aoilab'),'labels switch off');$('aoilb').checked=true;$('aoilb').onchange();ok(!!d.querySelector('.aoilab'),'labels switch back on');
    M.setView([S[2],S[1]],9,{animate:false});await sleep(800);ok(!d.querySelector('.aoilab'),'labels hide when pieces are too small to read');M.setView([S[2],S[1]],14);await sleep(300);}
   ok(!!w.localStorage.getItem('prb_aoi'),'layer is saved in this browser');st().picks=[];w.localStorage.removeItem('prb_aoi');}
- {const d=w.document,M=w.eval('map'),tr=d.getElementById('trl');tr.checked=true;tr.onchange();const n=()=>d.querySelectorAll('.twn.tr').length;
+ {const d=w.document,M=w.eval('map'),tr=d.getElementById('trl');ok(tr.checked,'township labels are on by default');tr.onchange();const n=()=>d.querySelectorAll('.twn.tr').length;
   M.setView([44.0,-105.6],15,{animate:false});await sleep(500);ok(n()>=1,'township label shows when zoomed right in ('+n()+')');
   M.setView([44.0,-105.6],12,{animate:false});await sleep(500);ok(n()>=1&&n()<=36,'township labels show at zoom 12 ('+n()+')');
   M.setView([44.0,-105.6],8,{animate:false});await sleep(500);ok(n()==0,'township labels hide when more than 36 townships are on screen');
