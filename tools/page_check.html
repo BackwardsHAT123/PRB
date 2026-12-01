@@ -106,6 +106,25 @@ const f=document.getElementById('f');let errs=[];
   $('pudbtn').click();ok(open('pudpop'),'PUD panel opens');$('aoibtn').click();ok(open('aoipop')&&!open('pudpop')&&!$('pudbtn').classList.contains('on'),'opening AOI closes PUD');
   $('aoigo').click();$('gridbtn').click();ok(open('gridpop')&&!open('aoipop')&&!$('aoigo').classList.contains('on'),'opening GRID closes AOI and stops picking');
   $('qqbtn').click();ok(open('qqpop')&&!open('gridpop'),'opening quarter-quarter closes GRID');$('qqbtn').click();ok(!open('qqpop'),'pressing the same button again closes it');}
+ {const d=w.document,$=id=>d.getElementById(id),U=w.DSU,M=w.eval('map');ok(!!U,'DSU tool loads');
+  const S=w.eval('SEC.find(r=>r[0]=="14"&&GRID.some(g=>r[1]>g[0]&&r[1]<g[2]&&r[2]>g[1]&&r[2]<g[3]))'),at=(fx,fy)=>w.L.latLng(S[4]+(S[6]-S[4])*fy,S[3]+(S[5]-S[3])*fx),clk=(fx,fy)=>M.fire('click',{latlng:at(fx,fy)}),st=()=>U.state();
+  st().dsus=[];M.setView([S[2],S[1]],13,{animate:false});await sleep(300);if($('dsupop').hidden)$('dsubtn').click();ok($('dsuc').value=='#e00000'&&$('dsucm').value=='one','DSU outlines default to red, one colour');
+  $('dsugo').click();$('dsuu').value='h';$('dsuu').onchange();$('dsuo').value='stand';clk(.2,.5);clk(.8,.5);const u=st().dsus[0];
+  ok(st().dsus.length==1&&u.name=='DSU 1'&&u.picks.length==2,'picking starts DSU 1 and adds both halves');
+  ok(U.outline(u).length==32,'W/2 + E/2 draw one section outline with no middle line ('+U.outline(u).length+' segments, expect 32)');
+  $('dsuu').value='sec';$('dsuu').onchange();clk(1.5,.5);const n2=U.outline(u).length;ok(u.picks.length==3&&n2<64,'adding the next section east drops the shared side ('+n2+' segments; 48 if corners match)');
+  ok(/1,280 ac/.test($('dsut').textContent),'DSU acres: '+$('dsut').textContent);
+  const ln=d.querySelector('.leaflet-dsu-pane path');ok(!!ln&&ln.getAttribute('stroke')=='#e00000'&&ln.getAttribute('fill')=='none','outline drawn red with no fill');
+  $('dsunew').click();ok(st().dsus.length==2&&st().cur==1,'New DSU starts a second unit');$('dsuu').value='q';$('dsuu').onchange();clk(.8,1.8);ok(st().dsus[1].picks.length==1,'pieces go to the current unit');
+  $('dsufm').value='Niobrara';$('dsufm').onchange();$('dsucm').value='fm';$('dsucm').onchange();const cols=new Set([...d.querySelectorAll('.leaflet-dsu-pane path')].map(p=>p.getAttribute('stroke')));
+  ok(cols.has(U.FC.m['Niobrara'])&&cols.has('#e00000'),'colour by formation: Niobrara unit uses its formation colour, unit with none stays red');
+  $('dsucm').value='one';$('dsucm').onchange();$('dsuc').value='#0000ff';$('dsuc').oninput();ok([...d.querySelectorAll('.leaflet-dsu-pane path')].every(p=>p.getAttribute('stroke')=='#0000ff'),'single colour can be changed');
+  M.setView([S[2],S[1]],14,{animate:false});await sleep(500);ok([...d.querySelectorAll('.dsulab')].some(x=>/DSU 1/.test(x.textContent)),'units are labelled on the map');
+  const g=U.geo();st().dsus=[];U.load(JSON.parse(JSON.stringify(g)));ok(st().dsus.length==2&&st().dsus[0].picks.length==3&&st().dsus[1].f=='Niobrara','export and reload restores the units');
+  $('dsul').checked=false;$('dsul').onchange();ok(!d.querySelector('.leaflet-dsu-pane path'),'DSU layer toggles off from the Display list');$('dsul').checked=true;$('dsul').onchange();
+  $('dsurm').click();clk(.8,1.8);ok(st().dsus[1].picks.length==0,'Remove by click takes the piece out');$('dsurm').click();
+  $('aoibtn').click();ok($('dsupop').hidden,'opening AOI closes the DSU panel');$('aoibtn').click();
+  st().dsus=[];w.localStorage.removeItem('prb_dsu');}
  ok(errs.length==0,'no uncaught page errors'+(errs.length?': '+errs.slice(0,2).join('; '):''));
 }catch(e){ok(false,'harness error: '+e.message)}
 document.getElementById('out').textContent='RESULT '+JSON.stringify(res)+' END'})();
