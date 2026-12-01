@@ -100,8 +100,8 @@ const f=document.getElementById('f');let errs=[];
   M.setView([44.0,-105.6],8,{animate:false});await sleep(500);ok(n()==0,'township labels hide when more than 36 townships are on screen');
   tr.checked=false;tr.onchange();}
  {const d=w.document,cb=d.getElementById('cb');ok([...cb.options].some(o=>o.value=='none'),'Color by offers None');const was=cb.value;cb.value='none';cb.onchange();await sleep(300);
-  const c=w.eval('col(D[0])'),cs=new Set(w.eval('D.slice(0,200).map(col)'));ok(cs.size==1&&/^#(454545|a3a3a3)$/.test(c),'Color by None makes every well path grey ('+c+')');ok(/All wells/.test(d.getElementById('leg').textContent),'legend says All wells');
-  cb.value=was;cb.onchange();await sleep(200);ok(new Set(w.eval('D.slice(0,200).map(col)')).size>1,'switching back restores colours');}
+  const c=w.eval('col(D[0])'),cs=new Set(w.eval('D.slice(0,200).map(col)'));ok(cs.size==1&&/^#(454545|a3a3a3)$/.test(c),'Color by None makes every well path grey ('+c+')');ok(w.getComputedStyle(d.getElementById('legbox')).display=='none','bottom-left legend hides for Color by None');
+  cb.value=was;cb.onchange();await sleep(200);ok(new Set(w.eval('D.slice(0,200).map(col)')).size>1,'switching back restores colours');ok(w.getComputedStyle(d.getElementById('legbox')).display!='none','legend comes back when colouring again');}
  {const d=w.document,$=id=>d.getElementById(id),open=id=>!$(id).hidden;['qqpop','pudpop','gridpop','aoipop'].forEach(id=>{if(open(id))$(id.replace('pop','btn')).click()});
   $('pudbtn').click();ok(open('pudpop'),'PUD panel opens');$('aoibtn').click();ok(open('aoipop')&&!open('pudpop')&&!$('pudbtn').classList.contains('on'),'opening AOI closes PUD');
   $('aoigo').click();$('gridbtn').click();ok(open('gridpop')&&!open('aoipop')&&!$('aoigo').classList.contains('on'),'opening GRID closes AOI and stops picking');
