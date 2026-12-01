@@ -1106,7 +1106,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}},msg=t=>dsum.textContent=t,esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 map.createPane('dsu').style.zIndex=396;const grp=L.layerGroup(),lab=L.layerGroup(),rend=L.svg({pane:'dsu'});let mode=null;
 /* default outline: a green that reads on each theme (OSM tiles light, filtered dark) */
-const green=()=>document.documentElement.dataset.theme==='dark'?'#4ade80':'#0b8f3a',base=()=>st.cm==='one'?st.color:green();
+const green=()=>document.documentElement.dataset.theme==='dark'?'#4ade80':'#1fab50',base=()=>st.cm==='one'?st.color:green();
 const cur=()=>st.dsus[st.cur],colOf=u=>st.cm==='fm'&&u.f&&FC.m[u.f]?FC.m[u.f]:base();
 function grid(){const u=UNITS[dsuu.value],g=u.g;return u.o&&dsuo.value==='lay'?[g[1],g[0]]:[g[0],g[1]]}
 function covered(u){const s=new Set();u.picks.forEach(k=>k.sk&&A.cells(k).forEach(c=>s.add(c)));return s}
