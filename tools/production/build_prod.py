@@ -1,6 +1,8 @@
 """build_prod.py -> production.html: monthly production comparison charts (cumulative oil/ft, water cut vs cumulative liquid, cumulative water/ft, WOR) for chosen operators' Niobrara wells."""
 import json,re,sys
-R="/private/tmp/claude-501/-Users-tom-Documents-Claude-Projects/5960602b-6fb9-47bc-b1f8-6bb8837f81e9/scratchpad/pub2/"
+import os
+HERE=os.path.dirname(os.path.abspath(__file__))
+R=(sys.argv[1].rstrip("/")+"/") if len(sys.argv)>1 else os.path.normpath(os.path.join(HERE,"..",".."))+"/"   # repo root (default: two levels up)
 OPS=["Ballard Petroleum","WRC Energy"]
 W=json.load(open(R+"dashboard/data/wells.json")); P=json.load(open(R+"data/production.json"))
 wells=[]
@@ -15,7 +17,7 @@ for w in sorted((w for w in W if w["fm"]=="Niobrara" and w["op"] in OPS and w.ge
     wells.append({"api":w["api"],"name":w["name"].strip(),"op":w["op"],"yr":w["yr"],"len":w["len"],"s0":s0,"o":o,"w":wa,"g":ga})
 cur=open(R+"completions.html").read()
 styles="".join(re.findall(r"<style>.*?</style>",cur,re.S)[:2])
-tpl=open("template.html").read()
+tpl=open(os.path.join(HERE,"template.html")).read()
 html=tpl.replace("/*STYLES*/",styles).replace("/*DATA*/",json.dumps({"ops":OPS,"wells":wells},separators=(",",":")))
-open("production.html","w").write(html)
+open(R+"production.html","w").write(html)
 print(len(wells),"wells,",len(html)//1024,"KB")
