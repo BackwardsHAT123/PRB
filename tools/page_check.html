@@ -70,6 +70,27 @@ const f=document.getElementById('f');let errs=[];
   mm.value='aapg';mm.dispatchEvent(new w.Event('change',{bubbles:true}));const gg=w.document.getElementById('g_bhg');gg.checked=true;gg.dispatchEvent(new w.Event('input',{bubbles:true}));await sleep(600);
   ok(!!w.document.getElementById('g_bhts')&&w.document.getElementById('g_bhts').value=='68'&&/gradient/.test(lg()),'gradient option (surface temp 68) shows in the legend');
   {const gd=w.document.getElementById('g_bhdt');gd.checked=true;gd.dispatchEvent(new w.Event('input',{bubbles:true}));await sleep(600);ok(w.document.getElementById('g_bhtt').value=='200'&&/depth of 200 F/.test(lg()),'depth-of-temperature option (200 F) shows in the legend: '+lg().slice(0,140));ok(!!w.document.getElementById('g_expp'),'Export points CSV button exists');gd.checked=false;gd.dispatchEvent(new w.Event('input',{bubbles:true}));}}
+ {const d=w.document,A=w.AOI,$=id=>d.getElementById(id);ok(!!A,'acreage-of-interest tool loads');
+  for(let i=0;i<50&&!w.eval('SEC.length');i++)await sleep(200);
+  w.eval('AOI.state().picks=[]');const S=w.eval('SEC.find(r=>r[0]=="14"&&GRID.some(g=>r[1]>g[0]&&r[1]<g[2]&&r[2]>g[1]&&r[2]<g[3]))');
+  ok($('aoic').value=='#ffff00'&&$('aoiop').value=='75','default fill is yellow at 75% opacity');
+  const at=(fx,fy)=>({lat:S[4]+(S[6]-S[4])*fy,lng:S[3]+(S[5]-S[3])*fx}),clk=(fx,fy)=>w.eval('map').fire('click',{latlng:w.L.latLng(at(fx,fy))}),st=()=>A.state(),last=()=>st().picks[st().picks.length-1];
+  w.eval('map').setView([S[2],S[1]],14);await sleep(300);$('aoigo').click();
+  $('aoiu').value='q';$('aoiu').onchange();clk(.8,.8);ok(last()&&/^NE\/4 Sec 14 T\d+N R\d+W$/.test(last().lg),'quarter click in the NE corner gives NE/4 ('+(last()&&last().lg)+')');
+  $('aoiu').value='h';$('aoiu').onchange();ok(!$('aoiow').hidden,'stand-up / lay-down choice shows for halves');$('aoio').value='stand';clk(.2,.2);ok(/^W\/2 Sec 14/.test(last().lg),'stand-up half on the west side gives W/2 ('+last().lg+')');
+  $('aoio').value='lay';clk(.3,.15);ok(/^S\/2 Sec 14/.test(last().lg),'lay-down half on the south side gives S/2 ('+last().lg+')');
+  const n=st().picks.length;$('aoiu').value='qq';$('aoiu').onchange();ok($('aoiow').hidden,'halves choice hides for quarter-quarters');clk(.1,.1);ok(st().picks.length==n,'a piece already covered is not added twice');
+  ok(/640 acres/.test($('aoit').textContent),'total counts overlaps once: NE/4 + W/2 + S/2 = whole 640 ac ('+$('aoit').textContent+')');
+  $('aoiu').value='hq';$('aoiu').onchange();$('aoio').value='lay';clk(.9,.9);ok(/^N\/2 NE\/4 Sec 14/.test(last().lg)||/already/.test($('aoim').textContent),'half-quarter lay-down reads N/2 NE/4 or is already covered');
+  ok(A.aliq(3,0,8,4)=='E/2 NE/4 NW/4'&&A.aliq(0,7,4,8)=='S/2 SW/4 SW/4'&&A.aliq(1,1,2,2)=='SE/4'&&A.aliq(0,0,1,1)=='','aliquot names: '+A.aliq(3,0,8,4));
+  const g=A.geo();ok(g.features.length==st().picks.length&&g.features[0].geometry.coordinates[0].length==5,'export builds GeoJSON polygons');
+  let got=null;const oc=w.URL.createObjectURL;w.URL.createObjectURL=b=>{got=b;return 'blob:x'};$('aoiex').click();await sleep(100);w.URL.createObjectURL=oc;ok(got&&JSON.parse(await got.text()).features.length==g.features.length,'Export file button downloads the layer');
+  const k=st().picks.length;st().picks=[];A.load(JSON.parse(JSON.stringify(g)));ok(st().picks.length==k&&/640 acres/.test($('aoit').textContent),'reloading the exported file restores the pieces');
+  const nf=d.querySelector('.leaflet-aoi-pane path');ok(!!nf&&nf.getAttribute('fill-opacity')=='0.75'&&nf.getAttribute('fill')=='#ffff00','pieces draw yellow at 75%');
+  $('aoiop').value=40;$('aoiop').oninput();$('aoic').value='#00ff00';$('aoic').oninput();const p2=d.querySelector('.leaflet-aoi-pane path');ok(p2.getAttribute('fill-opacity')=='0.4'&&p2.getAttribute('fill')=='#00ff00','colour and opacity change');
+  $('aoil').checked=false;$('aoil').onchange();ok(!d.querySelector('.leaflet-aoi-pane path')&&!$('aoish').checked,'layer toggles off from the Display list');$('aoil').checked=true;$('aoil').onchange();
+  $('aoirm').click();clk(.8,.8);ok(st().picks.length<k,'Remove by click takes a piece out');$('aoirm').click();
+  ok(!!w.localStorage.getItem('prb_aoi'),'layer is saved in this browser');st().picks=[];w.localStorage.removeItem('prb_aoi');}
  ok(errs.length==0,'no uncaught page errors'+(errs.length?': '+errs.slice(0,2).join('; '):''));
 }catch(e){ok(false,'harness error: '+e.message)}
 document.getElementById('out').textContent='RESULT '+JSON.stringify(res)+' END'})();
