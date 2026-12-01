@@ -1078,8 +1078,9 @@ map.on('click',e=>{if(mode==='add')add(e.latlng);else if(mode==='rm')rm(e.latlng
 window.AOI={off:()=>{if(mode)setMode(mode)},geo,load,aliq,state:()=>st};aoiow.hidden=!UNITS[aoiu.value].o;redraw()})();
 
 const trLayer=L.layerGroup().addTo(map);
-function drawTR(){trLayer.clearLayers();const z=map.getZoom();if(z<9||z>=13||!trl.checked)return;const b=map.getBounds();
-GRID.forEach(r=>{const x0=Math.max(r[0],b.getWest()),x1=Math.min(r[2],b.getEast()),y0=Math.max(r[1],b.getSouth()),y1=Math.min(r[3],b.getNorth());if(x0>=x1||y0>=y1)return;
+/* township labels show at any zoom while at most 36 townships are on screen */
+function drawTR(){trLayer.clearLayers();if(!trl.checked)return;const b=map.getBounds(),vis=GRID.filter(r=>Math.max(r[0],b.getWest())<Math.min(r[2],b.getEast())&&Math.max(r[1],b.getSouth())<Math.min(r[3],b.getNorth()));if(vis.length>36)return;
+vis.forEach(r=>{const x0=Math.max(r[0],b.getWest()),x1=Math.min(r[2],b.getEast()),y0=Math.max(r[1],b.getSouth()),y1=Math.min(r[3],b.getNorth());
 const t=r[4].replace(/^0*(\d+)([NS]) 0*(\d+)([EW])$/,'T$1$2 R$3$4');
 const cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2,ins=cx>b.getWest()&&cx<b.getEast()&&cy>b.getSouth()&&cy<b.getNorth();
 L.marker(ins?[cy,cx]:[(y0+y1)/2,(x0+x1)/2],{interactive:false,icon:L.divIcon({className:'',html:'<div class="twn tr">'+t+'</div>',iconSize:[0,0],iconAnchor:[0,0]})}).addTo(trLayer)})}
