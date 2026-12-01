@@ -90,6 +90,9 @@ const f=document.getElementById('f');let errs=[];
   $('aoiop').value=40;$('aoiop').oninput();$('aoic').value='#00ff00';$('aoic').oninput();const p2=d.querySelector('.leaflet-aoi-pane path');ok(p2.getAttribute('fill-opacity')=='0.4'&&p2.getAttribute('fill')=='#00ff00','colour and opacity change');
   $('aoil').checked=false;$('aoil').onchange();ok(!d.querySelector('.leaflet-aoi-pane path')&&!$('aoish').checked,'layer toggles off from the Display list');$('aoil').checked=true;$('aoil').onchange();
   $('aoirm').click();clk(.8,.8);ok(st().picks.length<k,'Remove by click takes a piece out');$('aoirm').click();
+  {const M=w.eval('map');M.setView([S[2],S[1]],15,{animate:false});await sleep(800);const L1=[...d.querySelectorAll('.leaflet-aoi-pane .aoilab')].map(x=>x.textContent);ok(L1.length>=1&&L1.some(s=>/Sec 14 T\d+N R\d+W/.test(s)),'pieces carry legal-description labels ('+L1.slice(0,3).join(' | ')+')');
+   $('aoilb').checked=false;$('aoilb').onchange();ok(!d.querySelector('.aoilab'),'labels switch off');$('aoilb').checked=true;$('aoilb').onchange();ok(!!d.querySelector('.aoilab'),'labels switch back on');
+   M.setView([S[2],S[1]],9,{animate:false});await sleep(800);ok(!d.querySelector('.aoilab'),'labels hide when pieces are too small to read');M.setView([S[2],S[1]],14);await sleep(300);}
   ok(!!w.localStorage.getItem('prb_aoi'),'layer is saved in this browser');st().picks=[];w.localStorage.removeItem('prb_aoi');}
  ok(errs.length==0,'no uncaught page errors'+(errs.length?': '+errs.slice(0,2).join('; '):''));
 }catch(e){ok(false,'harness error: '+e.message)}
