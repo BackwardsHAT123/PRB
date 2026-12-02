@@ -944,20 +944,22 @@ newbtn.onclick=()=>{newpop.hidden=false;npb.innerHTML='<div class="nn">Loading..
 npx.onclick=()=>{newpop.hidden=true};newpop.onclick=e=>{if(e.target===newpop)newpop.hidden=true};
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!newpop.hidden)newpop.hidden=true})})();
 /* ---- well search: part of a name or API number ---- */
-(function(){const q=wq,res=wres,clr=wsx;let hits=[],cur=-1;
+(function(){const q=wq,res=wres,clr=wsx;let hits=[],cur=-1,VW=[],vwAsked=false;
+/* vertical wells (GRID layer) are searchable too: loaded on first use; picking one turns that layer on and opens the well */
+const loadVW=()=>{if(vwAsked)return;vwAsked=true;fetch('data/vertical_wells.json').then(r=>r.ok?r.json():[]).then(j=>{VW=j.map(w=>({a:w.a,n:'Vertical well '+(w.n||''),oc:w.o||'',s:'Vertical well with logs'+(w.f?' · '+w.f:''),v:1}));if(q.value)show()}).catch(()=>{})};
 L.DomEvent.disableClickPropagation(wsearch);L.DomEvent.disableScrollPropagation(wsearch);L.DomEvent.disableClickPropagation(themebtn);
 const nameOf=d=>d.n||'',digits=x=>x.replace(/\D/g,'');
 function find(v){v=v.trim().toLowerCase();if(!v)return[];const dg=digits(v),toks=v.split(/\s+/);
 const apiQ=dg.length>=3&&/^[\d\s-]+$/.test(v);
-return D.filter(d=>apiQ?digits(d.a).includes(dg):toks.every(t=>(nameOf(d)+' '+(d.oc||'')).toLowerCase().includes(t))).sort((a,b)=>{const sc=d=>{const n=nameOf(d).toLowerCase();return apiQ?0:n.includes(v)?(n.startsWith(v)?0:1):n.startsWith(toks[0])?2:3};return sc(a)-sc(b)||nameOf(a).localeCompare(nameOf(b))})}
+const H=new Set(D.map(d=>d.a));return D.concat(VW.filter(w=>!H.has(w.a))).filter(d=>apiQ?digits(d.a).includes(dg):toks.every(t=>(nameOf(d)+' '+(d.oc||'')).toLowerCase().includes(t))).sort((a,b)=>{const sc=d=>{const n=nameOf(d).toLowerCase();return apiQ?0:n.includes(v)?(n.startsWith(v)?0:1):n.startsWith(toks[0])?2:3};return sc(a)-sc(b)||nameOf(a).localeCompare(nameOf(b))})}
 function show(){const v=q.value;clr.hidden=!v;hits=find(v);cur=hits.length?0:-1;res.innerHTML='';if(!v.trim()){res.hidden=true;return}
 const n=hits.length;hits.slice(0,8).forEach((d,i)=>{const r=document.createElement('div');r.setAttribute('role','option');if(i==cur)r.className='on';
 r.innerHTML='<b></b><small></small>';r.firstChild.textContent=nameOf(d);r.lastChild.textContent=d.a.replace(/-/g,'')+' · '+(d.oc||'')+' · '+(d.s||'');r.onmousedown=e=>{e.preventDefault();pick(d)};res.appendChild(r)});
 if(!n){const r=document.createElement('div');r.className='none';r.textContent='No well matches';res.appendChild(r)}else if(n>8){const r=document.createElement('div');r.className='none';r.textContent=(n-8)+' more: keep typing to narrow';res.appendChild(r)}
 res.hidden=false}
-function pick(d){res.hidden=true;q.value=nameOf(d);clr.hidden=false;q.blur();if(location.hash=='#'+d.a)goWell();else location.hash=d.a}
+function pick(d){res.hidden=true;q.value=nameOf(d);clr.hidden=false;q.blur();if(d.v){window.GridMap&&GridMap.showVert(d.a);return}if(location.hash=='#'+d.a)goWell();else location.hash=d.a}
 function mark(){[...res.children].forEach((r,i)=>r.classList.toggle('on',i==cur))}
-q.addEventListener('input',show);q.addEventListener('focus',()=>{if(q.value)show()});q.addEventListener('blur',()=>setTimeout(()=>{res.hidden=true},120));
+q.addEventListener('input',()=>{loadVW();show()});q.addEventListener('focus',()=>{loadVW();if(q.value)show()});q.addEventListener('blur',()=>setTimeout(()=>{res.hidden=true},120));
 q.addEventListener('keydown',e=>{const k=Math.min(hits.length,8);if(e.key=='ArrowDown'&&k){cur=(cur+1)%k;mark();e.preventDefault()}else if(e.key=='ArrowUp'&&k){cur=(cur-1+k)%k;mark();e.preventDefault()}else if(e.key=='Enter'&&hits[cur]){pick(hits[cur]);e.preventDefault()}else if(e.key=='Escape'){res.hidden=true;q.blur()}});
 clr.onclick=()=>{q.value='';clr.hidden=true;res.hidden=true;q.focus()}})();
 
