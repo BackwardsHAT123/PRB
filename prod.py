@@ -2,7 +2,14 @@
 import collections, datetime, json, os, re, subprocess, threading, time
 
 EXPORT = "https://pipeline.wyo.gov/DWPRODPIMS.cfm?uniquenumber={k}&Oops=OkieDokie&oneapi={k}&GoGet=8"
-CONTROL = "545589"          # a well that always has production, used to tell "no data" from "blocked"
+CONTROL = "545589"
+
+
+def short_api(api):
+    """The key the production pages use: county number without leading zeros + 5-digit serial (49-005-79668 -> 579668).
+    Older wells' state PKey equals this; wells permitted since ~2025 have a different 7-digit PKey that the production pages do not know (fixed 2026-12-01)."""
+    _, county, serial = api.split("-")
+    return str(int(county)) + serial          # a well that always has production, used to tell "no data" from "blocked"
 
 
 def fetch(pkey, tmp="prod.tmp"):

@@ -518,7 +518,7 @@ def main():
     try:
         hdr = json.load(open(HEADERS))
         pk = {v['API Number']: k for k, v in hdr.items()}
-        prod.refresh(PRODUCTION, [(w['a'], pk[w['a']]) for w in wells if w['a'] in pk and not w.get('pr')], log)
+        prod.refresh(PRODUCTION, [(w['a'], prod.short_api(w['a'])) for w in wells if w['a'] in pk and not w.get('pr')], log)   # production pages are keyed by the short API, not the PKey
     except Exception as e:   # production is optional; never block the daily well update
         log(f'production refresh failed: {e}')
     changed = wellsio.read_index(INDEX) != before

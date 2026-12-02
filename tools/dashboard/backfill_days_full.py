@@ -30,13 +30,13 @@ lock = threading.Lock(); state = {"done": 0, "fails": 0, "stop": False}
 
 def full_days(a, tmp):
     """List of days aligned with P[a]['o'], or None on failure, [] when the state has no day data for the well."""
-    txt = prod.fetch(pk[a], tmp)
+    txt = prod.fetch(prod.short_api(a), tmp)
     if txt is None:
         return None
     d = prod.parse(txt) if txt else None
     if d and d["s"] == P[a]["s"] and len(d["d"]) == len(P[a]["o"]):
         return d["d"]
-    dm = prod.fetch_days_wyoprod(pk[a], gap)       # export empty or a different series: read the Days rows from the monthly tables
+    dm = prod.fetch_days_wyoprod(prod.short_api(a), gap)       # export empty or a different series: read the Days rows from the monthly tables
     if dm is None:
         return None
     y, m = int(P[a]["s"][:4]), int(P[a]["s"][5:])
