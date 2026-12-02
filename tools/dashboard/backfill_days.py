@@ -20,7 +20,7 @@ for i, a in enumerate(todo):
     if os.path.exists("STOP"):
         log("STOP file present"); break
     if P[a].get("d") == []:                     # export empty: read the days row from the monthly tables instead
-        dm = prod.fetch_days_wyoprod(pk[a], gap)
+        dm = prod.fetch_days_wyoprod(prod.short_api(a), gap)
         if dm is None:
             fails += 1
             if fails >= 4 or not prod.fetch(prod.CONTROL):
@@ -41,7 +41,7 @@ for i, a in enumerate(todo):
         if done % bunch == 0:
             log(f"bunch done, pausing {pause}s"); time.sleep(pause)
         continue
-    txt = prod.fetch(pk[a])
+    txt = prod.fetch(prod.short_api(a))
     if txt is None:
         fails += 1
         if fails >= 4 or not prod.fetch(prod.CONTROL):
