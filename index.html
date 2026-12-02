@@ -1734,7 +1734,7 @@ P.forEach(([b2,p2,off])=>{if(b2===b)return;const q=document.getElementById(p2);i
  [lab('aoilb2'),lab('dsulb2')].forEach(l=>{if(l){l.removeAttribute('style');l.classList.add('sub')}});
  const subs=[['aoil','aoilb2'],['dsul','dsulb2']],syncSub=()=>subs.forEach(([p,c])=>{if($(p)&&$(c))$(c).disabled=!$(p).checked});subs.forEach(([p])=>$(p)&&$(p).addEventListener('change',syncSub));syncSub();
  const r2=document.createElement('div');r2.className='row2';r2.id='flrow';mv('flt',$('fmf')&&$('fmf').closest('.row2'),lab('op'),r2,lab('hl'));
- {const l=lab('lf');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent='Path length ';l&&(l.title='Surface to bottom hole');mv('flrow',l,$('st'))}
+ {const l=lab('lf');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent='Path length ';l&&(l.title='Surface to bottom hole');mv('flrow',$('st'),l)}
  const ex=$('exp');if(ex){ex.open=true;mv('exppop',ex)}
  /* dropdown menus: one open at a time; outside click or Escape closes */
  const menus=[...document.querySelectorAll('#topbar .tb[data-m]')];
