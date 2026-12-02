@@ -143,6 +143,18 @@ const f=document.getElementById('f');let errs=[];
  {const d=w.document,box=d.getElementById('g_vert');box.checked=true;box.dispatchEvent(new w.Event('change',{bubbles:true}));await w.GridMap.showVert('49-009-22210');await sleep(400);
   const op=d.querySelector('.leaflet-popup-content');ok(op&&/WERNER BOLLEY 5-1/.test(op.textContent)&&/DUAL INDUCTION - SFL/.test(op.textContent)&&op.querySelectorAll('a.lgr').length==10,'other vertical wells list their state logs (49-009-22210: 5 logs)');
   w.eval('map').closePopup();box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));}
+ {const d=w.document,$=id=>d.getElementById(id),open=id=>!$(id).hidden;
+  ok(!!$('topbar')&&$('tbsearch').contains($('wsearch'))&&$('tbcb').contains($('cb')),'menu bar holds the search box and Color by');
+  ok($('mlayers').contains($('pts'))&&$('mlayers').contains($('g_vert'))&&$('mlayers').contains($('osm'))&&$('mlayers').contains($('gl_sel')),'Layers menu holds the layer switches (incl. vertical wells, geology)');
+  ok($('mfilters').contains($('fmf'))&&$('mfilters').contains($('st'))&&$('mfilters').contains($('hl')),'Filters menu holds the well filters');
+  $('tblayers').click();ok(open('mlayers'),'Layers opens');$('tbfilters').click();ok(open('mfilters')&&!open('mlayers'),'opening Filters closes Layers');
+  const f=$('fmf');f.value=[...f.options].find(o=>o.value).value;f.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(200);ok($('fbd').textContent==='1','Filters button counts active filters');
+  $('fclr').click();await sleep(300);ok($('fbd').textContent===''&&f.value==='','Clear all filters resets them');d.body.click();ok(!open('mfilters'),'clicking elsewhere closes the menu');
+  $('tbtools').click();d.querySelector('#mtools .ti[data-b=aoibtn]').click();await sleep(200);ok(open('aoipop')&&$('tbd').textContent==='AOI'&&!open('mtools'),'Tools > AOI opens its panel and tags the Tools button');
+  $('tbtools').click();d.querySelector('#mtools .ti[data-b=qqbtn]').click();await sleep(200);ok(open('qqpop')&&!open('aoipop'),'Tools > QQ replaces AOI');
+  d.querySelector('#qqpop .tclose').click();await sleep(200);ok(!open('qqpop')&&$('tbd').textContent==='','the panel close button closes it');
+  $('tbtools').click();d.querySelector('#mtools .ti[data-b=expbtn]').click();ok(open('exppop')&&$('exppop').contains($('xfmt')),'Tools > Export opens the export panel');$('expx').click();ok(!open('exppop'),'export panel closes');
+  ok($('aoilb2').disabled===!$('aoil').checked,'acreage labels switch greys out with its layer');}
  ok(errs.length==0,'no uncaught page errors'+(errs.length?': '+errs.slice(0,2).join('; '):''));
 }catch(e){ok(false,'harness error: '+e.message)}
 document.getElementById('out').textContent='RESULT '+JSON.stringify(res)+' END'})();

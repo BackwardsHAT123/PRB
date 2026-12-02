@@ -400,7 +400,7 @@
 <label class="ck"><input type="checkbox" id="g_box" class="disp"> Show extent box</label>
 <div class="msg" id="g_msg"></div>
 <div class="row2"><button type="button" class="pbtn" id="g_go">Update</button><button type="button" class="pbtn" id="g_exp">Export grid CSV</button><button type="button" class="pbtn" id="g_expp" title="Per-point values: raw, corrected temperature, gradient and depth of the target temperature">Export points CSV</button><button type="button" class="pbtn" id="g_clear">Clear</button></div>`;
-  const $ = id => pop.querySelector('#' + id);
+  const $ = id => pop.querySelector('#' + id) || document.getElementById(id);   // the vertical-wells checkbox lives in the Layers menu
   C.PALETTES.forEach(p => $('g_cmap').add(new Option(p, p)));
   if (C.PALETTES.includes('turbo')) $('g_cmap').value = 'turbo';   // default colour bar
   ['click', 'dblclick', 'mousedown', 'wheel', 'touchstart'].forEach(ev => { L.DomEvent.on(pop, ev, L.DomEvent.stopPropagation); L.DomEvent.on(btn, ev, L.DomEvent.stopPropagation); });
