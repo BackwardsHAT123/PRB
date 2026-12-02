@@ -679,11 +679,11 @@
   function vertToggle() {
     if ($('g_vert').checked) { vertGrp.addTo(map); if (!vertLoaded) vertLoad(); } else map.removeLayer(vertGrp);
   }
-  /* logs the state lists for the well (name + state download id); each link downloads that log's TIFF from the state (opens in Preview; Chrome cannot show TIFFs) */
+  /* logs the state lists for the well (name + state download id); each link opens that log's TIFF from the state in a new tab (the state serves it inline: Safari shows it; Chrome cannot show TIFFs and downloads it) */
   function logList(w) {
     if (!w.lg || !w.lg.length) return '';
     const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
-    return '<div class="vlogs"><b>Logs at the state</b> <small>(click to download the TIFF)</small>' + w.lg.map(([n, id]) => '<div><a href="https://pipeline.wyo.gov/whatups/whatup.cfm?nautonum=' + (+id) + '" target="_blank" rel="noopener" download>' + esc(n) + '</a></div>').join('') + '</div>';
+    return '<div class="vlogs"><b>Logs at the state</b> <small>(opens the TIFF in a new tab: Safari shows it, Chrome downloads it)</small>' + w.lg.map(([n, id]) => '<div><a href="https://pipeline.wyo.gov/whatups/whatup.cfm?nautonum=' + (+id) + '" target="_blank" rel="noopener">' + esc(n) + '</a></div>').join('') + '</div>';
   }
   function vertLoad() {
     vertLoaded = true;
