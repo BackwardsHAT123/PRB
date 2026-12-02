@@ -675,7 +675,7 @@
   try { const sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv && sv.text) loadText(sv.text, sv.name); } catch (e) { }
 
   /* permanent layer: vertical wells whose logs were read (public state data only: location, name, API, operator, spud year, TD, formation) */
-  const vertGrp = L.layerGroup(); let vertLoaded = false;
+  const vertGrp = L.layerGroup(); let vertLoaded = false, vertReady = null; const vertMk = {};
   function vertToggle() {
     if ($('g_vert').checked) { vertGrp.addTo(map); if (!vertLoaded) vertLoad(); } else map.removeLayer(vertGrp);
   }
@@ -687,9 +687,9 @@
   }
   function vertLoad() {
     vertLoaded = true;
-    fetch('data/vertical_wells.json').then(r => r.json()).then(list => {
+    vertReady = fetch('data/vertical_wells.json').then(r => r.json()).then(list => {
       const dk = isDark();
-      list.forEach(w => L.circleMarker([w.ll[1], w.ll[0]], { radius: 2.8, weight: 1, color: dk ? '#fff' : '#fff', fillColor: dk ? '#c9c9c9' : '#3b3b3b', fillOpacity: 1 })
+      list.forEach(w => vertMk[w.a] = L.circleMarker([w.ll[1], w.ll[0]], { radius: 2.8, weight: 1, color: dk ? '#fff' : '#fff', fillColor: dk ? '#c9c9c9' : '#3b3b3b', fillOpacity: 1 })
         .bindPopup('<b>' + (w.n || '') + '</b><br>API <a href="https://pipeline.wyo.gov/wellapi.cfm?nAPINO=' + (+w.a.split('-')[1]) + w.a.split('-')[2] + '" target="_blank" rel="noopener">' + w.a + '</a><br>' + (w.o || '') + '<br>' + [w.y ? 'spud ' + w.y : '', w.td ? 'TD ' + w.td.toLocaleString() + ' ft' : '', w.f || ''].filter(Boolean).join(' · ') + '<br><i>vertical well, induction log reviewed</i>' + logList(w)).addTo(vertGrp));
       $('g_vn').textContent = '(' + list.length + ')';
     }).catch(() => { vertLoaded = false; $('g_vn').textContent = '(not available)'; });
@@ -699,6 +699,13 @@
   /* handle for later work (correlating the surface with horizontal wells, scripts, console) */
   window.GridMap = {
     state: S, core: C, loadText,
-    sample(lon, lat) { return S.grid ? C.sampleGrid(S.grid, ...S.proj.fwd(lon, lat)) : NaN; }
+    sample(lon, lat) { return S.grid ? C.sampleGrid(S.grid, ...S.proj.fwd(lon, lat)) : NaN; },
+    /* from the top search box: turn the vertical-wells layer on, zoom to the well and open its popup */
+    showVert(api) {
+      const box = $('g_vert');
+      if (!box.checked) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
+      else if (!vertLoaded) vertLoad();
+      return Promise.resolve(vertReady).then(() => { const m = vertMk[api]; if (!m) return false; map.setView(m.getLatLng(), Math.max(map.getZoom(), 14)); m.openPopup(); return true; });
+    }
   };
 })();
