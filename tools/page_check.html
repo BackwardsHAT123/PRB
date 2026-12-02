@@ -106,6 +106,19 @@ const f=document.getElementById('f');let errs=[];
   $('pudbtn').click();ok(open('pudpop'),'PUD panel opens');$('aoibtn').click();ok(open('aoipop')&&!open('pudpop')&&!$('pudbtn').classList.contains('on'),'opening AOI closes PUD');
   $('aoigo').click();$('gridbtn').click();ok(open('gridpop')&&!open('aoipop')&&!$('aoigo').classList.contains('on'),'opening GRID closes AOI and stops picking');
   $('qqbtn').click();ok(open('qqpop')&&!open('gridpop'),'opening quarter-quarter closes GRID');$('qqbtn').click();ok(!open('qqpop'),'pressing the same button again closes it');}
+ {const d=w.document,$=id=>d.getElementById(id),M=w.eval('map'),L=()=>JSON.parse(w.localStorage.getItem('prb_pud')||'[]');
+  const S=w.eval('SEC.find(r=>r[0]=="14"&&GRID.some(g=>r[1]>g[0]&&r[1]<g[2]&&r[2]>g[1]&&r[2]<g[3]))'),at=(fx,fy)=>w.L.latLng(S[4]+(S[6]-S[4])*fy,S[3]+(S[5]-S[3])*fx),clk=(fx,fy)=>M.fire('click',{latlng:at(fx,fy)});
+  M.setView([S[2],S[1]],13,{animate:false});await sleep(300);if($('pudpop').hidden)$('pudbtn').click();const n0=L().length;
+  $('pudsh').value='up';$('pudsh').onchange();ok($('pudgo').textContent=='Pick half sections','PUD lane type switches the button to Pick half sections');
+  $('pudgo').click();clk(.2,.5);clk(.8,.5);const a=L();ok(a.length==n0+2&&/^W\/2 Sec 14/.test(a[n0].lg)&&/^E\/2 Sec 14/.test(a[n0+1].lg),'stand-up picks add W/2 and E/2 lanes ('+a.slice(n0).map(l=>l.lg).join(', ')+')');
+  clk(.2,.5);ok(L().length==n0+2,'picking the same half twice is refused');
+  const sa=w.eval('0'),q=a[n0].q,dx=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]),dy=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1]);ok(dy>1.8*dx,'stand-up lane is tall and narrow');
+  $('pudsh').value='lay';$('pudsh').onchange();clk(.5,1.2);const b=L();ok(b.length==n0+3&&/^S\/2 Sec 11/.test(b[n0+2].lg),'lay-down pick in the south of Sec 11 adds an S/2 lane ('+b[n0+2].lg+')');
+  $('pudrm').click();ok($('pudrm').classList.contains('on')&&!$('pudgo').classList.contains('on'),'Remove by click turns on and stops picking');
+  clk(.2,.5);const c=L();ok(c.length==n0+2&&!c.some(l=>/^W\/2 Sec 14/.test(l.lg||'')),'clicking the W/2 lane removes only it');
+  clk(.5,-3);ok(L().length==n0+2&&/No lane there/.test($('pudm').textContent),'clicking off any lane removes nothing');
+  $('pudrm').click();ok(!$('pudrm').classList.contains('on'),'Remove by click turns off');
+  $('pudrm').click();clk(.8,.5);clk(.5,1.2);$('pudrm').click();ok(L().length==n0,'test lanes removed');$('pudsh').value='draw';$('pudsh').onchange();$('pudbtn').click();}
  {const d=w.document,$=id=>d.getElementById(id),U=w.DSU,M=w.eval('map');ok(!!U,'DSU tool loads');
   const S=w.eval('SEC.find(r=>r[0]=="14"&&GRID.some(g=>r[1]>g[0]&&r[1]<g[2]&&r[2]>g[1]&&r[2]<g[3]))'),at=(fx,fy)=>w.L.latLng(S[4]+(S[6]-S[4])*fy,S[3]+(S[5]-S[3])*fx),clk=(fx,fy)=>M.fire('click',{latlng:at(fx,fy)}),st=()=>U.state();
   st().dsus=[];M.setView([S[2],S[1]],13,{animate:false});await sleep(300);if($('dsupop').hidden)$('dsubtn').click();ok($('dsucm').value=='green'&&!$('dsuc').disabled&&/^#(1fab50|4ade80)$/i.test($('dsuc').value),'DSU outlines default to theme green');
