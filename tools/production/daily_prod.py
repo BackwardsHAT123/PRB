@@ -1,0 +1,47 @@
+"""Daily production run (GitHub Action .github/workflows/daily-production.yml, 01:22 Mountain).
+Refreshes production for the stalest wells (no data first, then older than 25 days), up to N per run (default 300),
+applies the spudded->producing rule, rewrites data/wells.js, rebuilds the dashboard tables and the production page's data.
+    python3 tools/production/daily_prod.py [N]
+Production pages are keyed by the short API (prod.short_api), never the state PKey."""
+import datetime, json, os, shutil, subprocess, sys, tempfile
+R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, R); sys.path.insert(0, os.path.join(R, "tools"))
+os.chdir(R)
+sys_argv, sys.argv = sys.argv, [sys.argv[0]]
+import prod, update, wellsio
+N = int(sys_argv[1]) if len(sys_argv) > 1 else 300
+
+
+def log(m):
+    print(datetime.datetime.now().strftime("%H:%M:%S"), m, flush=True)
+
+
+s = wellsio.read_index(update.INDEX); i = s.index("const D=") + 8; j = s.index(";\nconst GRID", i)
+wells = json.loads(s[i:j])
+pk = {v["API Number"]: k for k, v in json.load(open(update.HEADERS)).items()}
+items = [(w["a"], prod.short_api(w["a"])) for w in wells if w["a"] in pk and not w.get("pr")]
+log(f"{len(items)} wells eligible; refreshing up to {N}")
+prod.refresh(update.PRODUCTION, items, log, max_per_run=N)
+
+before = {w["a"]: w["s"] for w in wells}
+k = update.reclass_spudded(wells)
+for w in wells:
+    if w["s"] != before[w["a"]]:
+        log(f"status: {w['a']} {w.get('n', '')}: {before[w['a']]} -> {w['s']}")
+wellsio.write_index(update.INDEX, s[:i] + json.dumps(wells, separators=(",", ":")) + s[j:])
+log(f"spudded wells shown as producing: {k}")
+
+# dashboard tables (same recipe as the prb-production-updates skill)
+T = tempfile.mkdtemp()
+os.makedirs(os.path.join(T, "data"))
+for f in ("index.html", "tools/dashboard/build_all.py", "tools/wellsio.py", "data/production.json", "data/lateral_state.json", "data/lateral_override.json"):
+    if os.path.exists(f):
+        shutil.copy(f, T)
+for f in ("data/wells.js", "data/sections.json", "data/production.json"):
+    shutil.copy(f, os.path.join(T, "data"))
+subprocess.run([sys.executable, "build_all.py"], cwd=T, check=True, env=dict(os.environ, PYTHONPATH=T))
+for f in ("wells", "bench", "curves", "grid", "sections", "wellcurves"):
+    shutil.copy(os.path.join(T, f + ".json"), os.path.join("dashboard", "data", f + ".json"))
+shutil.rmtree(T)
+subprocess.run([sys.executable, "tools/production/build_prod.py"], check=True)   # swaps only the live page's data line
+log("dashboard tables and production page rebuilt")

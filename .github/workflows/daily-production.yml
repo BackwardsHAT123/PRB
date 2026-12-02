@@ -1,0 +1,52 @@
+name: Daily production refresh
+
+# 300 stalest wells a day (no data first, then older than 25 days): the ~3,900 wells cycle in about 2 weeks.
+# Separate from the daily data update so slow header days cannot crowd it out. Also rebuilds the dashboard tables
+# and the production page data. 08:22 UTC = 1:22 am Mountain standard time (2:22 am in summer); GitHub may start
+# scheduled runs late.
+on:
+  schedule:
+    - cron: "22 8 * * *"
+  workflow_dispatch:
+    inputs:
+      wells:
+        description: "Wells to refresh this run"
+        required: false
+        default: "300"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: data-update          # never at the same time as the daily data update
+  cancel-in-progress: false
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet numpy
+      - name: Refresh production and rebuild tables
+        env:
+          N: ${{ github.event.inputs.wells || '300' }}
+        run: python3 tools/production/daily_prod.py "$N"
+      - name: Commit
+        run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add data/production.json data/wells.js dashboard/data production.html
+          git diff --cached --quiet && exit 0
+          git commit -qm "Daily production refresh"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 15; done; exit 1
+      - name: Open an issue if the run failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Daily production refresh failed"
+          n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')
+          body="Failed on $(date -u +%F). Run log: $RUN_URL"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

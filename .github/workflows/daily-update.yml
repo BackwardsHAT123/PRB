@@ -10,13 +10,13 @@ permissions:
   issues: write
 
 concurrency:
-  group: daily-update
+  group: data-update
   cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Refresh wells, headers and rigs
