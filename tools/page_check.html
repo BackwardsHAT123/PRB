@@ -130,10 +130,11 @@ const f=document.getElementById('f');let errs=[];
   vc.checked=false;vc.dispatchEvent(new w.Event('change',{bubbles:true}));}
  {const d=w.eval("D.find(x=>x.a=='49-005-79668')");ok(d&&d.s=='Producing Oil Well'&&d.sx=='Well Spudded','spudded well with reported production shows as producing (DJS Fed 11-36-12 NH)');ok(/state still lists: Well Spudded/.test(w.eval("pop(D.find(x=>x.a=='49-005-79668'))")),'popup notes the state status');}
  {const d=w.document,q=d.getElementById('wq');q.value='49-009-22266';q.dispatchEvent(new w.Event('input'));for(let i=0;i<25&&!/Vertical well/.test(d.getElementById('wres').textContent);i++)await sleep(200);
-  const row=[...d.querySelectorAll('#wres [role=option]')].find(r=>/Vertical well/.test(r.textContent));ok(!!row,'search box finds the vertical well 49-009-22266 by API ('+d.getElementById('wres').textContent.slice(0,80)+')');
+  const row=[...d.querySelectorAll('#wres [role=option]')].find(r=>/Vertical well/.test(r.textContent));ok(!!row&&/MOORE MINERAL TRUST 4-1/.test(row.textContent),'search box finds the vertical well 49-009-22266 by API with its full name ('+d.getElementById('wres').textContent.slice(0,80)+')');
   if(row){row.dispatchEvent(new w.MouseEvent('mousedown',{bubbles:true}));let op=null;for(let i=0;i<30&&!op;i++){await sleep(200);op=d.querySelector('.leaflet-popup-content')}
    ok(op&&/49-009-22266/.test(op.textContent)&&d.getElementById('g_vert').checked,'picking it turns on the vertical layer and opens its popup');w.eval('map').closePopup();}
-  q.value='';q.dispatchEvent(new w.Event('input'));const vc=d.getElementById('g_vert');vc.checked=false;vc.dispatchEvent(new w.Event('change',{bubbles:true}));}
+  q.value='moore mineral';q.dispatchEvent(new w.Event('input'));await sleep(200);ok(/MOORE MINERAL TRUST 4-1/.test(d.getElementById('wres').textContent),'search box finds it by name too');
+ q.value='';q.dispatchEvent(new w.Event('input'));const vc=d.getElementById('g_vert');vc.checked=false;vc.dispatchEvent(new w.Event('change',{bubbles:true}));}
  ok(errs.length==0,'no uncaught page errors'+(errs.length?': '+errs.slice(0,2).join('; '):''));
 }catch(e){ok(false,'harness error: '+e.message)}
 document.getElementById('out').textContent='RESULT '+JSON.stringify(res)+' END'})();
