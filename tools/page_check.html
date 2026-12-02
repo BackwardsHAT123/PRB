@@ -137,8 +137,11 @@ const f=document.getElementById('f');let errs=[];
  q.value='';q.dispatchEvent(new w.Event('input'));const vc=d.getElementById('g_vert');vc.checked=false;vc.dispatchEvent(new w.Event('change',{bubbles:true}));}
  {const mk=w.eval('typeof vertMk')!=='undefined'?null:null;const d=w.document;const box=d.getElementById('g_vert');box.checked=true;box.dispatchEvent(new w.Event('change',{bubbles:true}));
   await w.GridMap.showVert('49-009-22266');await sleep(400);const op=d.querySelector('.leaflet-popup-content');
-  const t=op?op.innerHTML:'';ok(/class="lgr" data-k="tif" data-id="63294"/.test(t)&&/data-k="png" data-id="63294"/.test(t)&&/nautonum=63294/.test(t),'log list has state + relay TIFF/PNG links');
+  const t=op?op.innerHTML:'';ok(/class="lgr[^"]*" data-k="tif" data-id="63294"/.test(t)&&/data-k="png" data-id="63294"/.test(t)&&/nautonum=63294/.test(t),'log list has state + relay TIFF/PNG links');
   ok(/49-009-22266 MOORE MINERAL TRUST 4-1 DUAL INDUCTION - FOCUSED/.test(t),'relay download name carries API, well and log name');
+  w.eval('map').closePopup();box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));}
+ {const d=w.document,box=d.getElementById('g_vert');box.checked=true;box.dispatchEvent(new w.Event('change',{bubbles:true}));await w.GridMap.showVert('49-009-22210');await sleep(400);
+  const op=d.querySelector('.leaflet-popup-content');ok(op&&/WERNER BOLLEY 5-1/.test(op.textContent)&&/DUAL INDUCTION - SFL/.test(op.textContent)&&op.querySelectorAll('a.lgr').length==10,'other vertical wells list their state logs (49-009-22210: 5 logs)');
   w.eval('map').closePopup();box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));}
  ok(errs.length==0,'no uncaught page errors'+(errs.length?': '+errs.slice(0,2).join('; '):''));
 }catch(e){ok(false,'harness error: '+e.message)}
