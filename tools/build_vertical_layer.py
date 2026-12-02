@@ -1,5 +1,5 @@
 """Build data/vertical_wells.json (the public 'vertical wells with induction logs' map layer) from one or more
-well-list CSVs (columns: API, Well Name, Operator, Spud Year, TD_ft).  Public state data only.
+well-list CSVs (columns: API, Well_Label or Lease_Name + Well_No (state well-header file; a bare 'Well Name' is only the well number), Operator, Spud Year, TD_ft).  Public state data only.
 
     python3 tools/build_vertical_layer.py LIST.csv [LIST2.csv ...] --dbf 110326WH.DBF [--out data/vertical_wells.json]
 
@@ -98,7 +98,8 @@ for api in apis:
         miss.append(api); continue
     spud = r.get("Spud Year", "")
     td = r.get("TD_ft", "")
-    out.append({"a": api, "n": r["Well Name"], "o": r["Operator"], "y": int(spud) if spud.isdigit() else None,
+    name = (r.get("Well_Label") or " ".join(x for x in (r.get("Lease_Name", ""), r.get("Well_No", "")) if x.strip()) or r.get("Well Name", "")).strip()
+    out.append({"a": api, "n": " ".join(name.split()), "o": r["Operator"], "y": int(spud) if spud.isdigit() else None,
                 "td": int(float(td)) if td else None, "f": bf.get(str(int(api[3:6]) * 100000 + int(api[7:])), ""),
                 "ll": [round(loc[api][0], 5), round(loc[api][1], 5)]})
 json.dump(out, open(a.out, "w"), separators=(",", ":"))

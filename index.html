@@ -946,7 +946,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!newpop.hidden)newpo
 /* ---- well search: part of a name or API number ---- */
 (function(){const q=wq,res=wres,clr=wsx;let hits=[],cur=-1,VW=[],vwAsked=false;
 /* vertical wells (GRID layer) are searchable too: loaded on first use; picking one turns that layer on and opens the well */
-const loadVW=()=>{if(vwAsked)return;vwAsked=true;fetch('data/vertical_wells.json').then(r=>r.ok?r.json():[]).then(j=>{VW=j.map(w=>({a:w.a,n:'Vertical well '+(w.n||''),oc:w.o||'',s:'Vertical well with logs'+(w.f?' · '+w.f:''),v:1}));if(q.value)show()}).catch(()=>{})};
+const loadVW=()=>{if(vwAsked)return;vwAsked=true;fetch('data/vertical_wells.json').then(r=>r.ok?r.json():[]).then(j=>{VW=j.map(w=>({a:w.a,n:w.n||'',oc:w.o||'',s:'Vertical well with logs'+(w.f?' · '+w.f:''),v:1}));if(q.value)show()}).catch(()=>{})};
 L.DomEvent.disableClickPropagation(wsearch);L.DomEvent.disableScrollPropagation(wsearch);L.DomEvent.disableClickPropagation(themebtn);
 const nameOf=d=>d.n||'',digits=x=>x.replace(/\D/g,'');
 function find(v){v=v.trim().toLowerCase();if(!v)return[];const dg=digits(v),toks=v.split(/\s+/);
