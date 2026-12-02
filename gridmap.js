@@ -328,7 +328,7 @@
 #gridbtn.on{background:var(--accent);color:#fff}
 #gridpop{position:absolute;z-index:1000;left:52px;top:256px;width:268px;max-height:calc(100% - 276px);overflow:auto;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px #0003;font-size:12px}
 #gridpop[hidden]{display:none}
-.vlogs{margin-top:6px;padding-top:5px;border-top:1px solid var(--line);font-size:12px}.vlogs div{margin:2px 0}
+.vlogs{margin-top:6px;padding-top:5px;border-top:1px solid var(--line);font-size:12px}.vlogs div{margin:2px 0}.vlogs .lgl{white-space:nowrap}.vlogs a.lgr.rdy{font-weight:600}.vlogs a.lgr.rdy::after{content:' ✓'}.vlogs .lgw{color:var(--muted,#888)}
 #gridpop h4{margin:8px 0 2px;font-size:12px;border-top:1px solid var(--line);padding-top:6px}#gridpop h4:first-child{border:0;margin-top:0;padding:0}
 #gridpop label{display:block;margin:3px 0 0}#gridpop label.ck{display:flex;gap:5px;align-items:center}
 #gridpop select,#gridpop input[type=text],#gridpop input[type=number]{width:100%;box-sizing:border-box;padding:3px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;font:inherit}
@@ -679,11 +679,51 @@
   function vertToggle() {
     if ($('g_vert').checked) { vertGrp.addTo(map); if (!vertLoaded) vertLoad(); } else map.removeLayer(vertGrp);
   }
-  /* logs the state lists for the well (name + state download id); each link opens that log's TIFF from the state in a new tab (the state serves it inline: Safari shows it; Chrome cannot show TIFFs and downloads it) */
+  /* logs the state lists for the well (name + state download id). Each log has:
+     state - straight from the state in a new tab (Safari shows TIFFs, Chrome downloads them; blocked by some office firewalls)
+     TIFF / PNG - through the map site (log relay): if the log is already in logs/ it downloads (TIFF) or opens (PNG);
+       if not, a pre-filled GitHub issue opens: Submit it and GitHub's servers fetch it from the state (owner's issues only),
+       the map watches logs/index.json and marks the links "ready" (about 2 minutes). Relay copies are deleted after 7 days. */
+  const RELAY_ISSUE = 'https://github.com/BackwardsHAT123/PRB/issues/new';
+  let logIdx = {}, logIdxAt = 0, logWatch = null;
+  function logIdxLoad(force) {
+    if (!force && Date.now() - logIdxAt < 20000) return Promise.resolve(logIdx);
+    return fetch('logs/index.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+      .then(j => { logIdx = j || {}; logIdxAt = Date.now(); logMark(); return logIdx; });
+  }
+  function logMark() {
+    document.querySelectorAll('.vlogs a.lgr').forEach(a => {
+      const ok = !!logIdx[a.dataset.id]; a.classList.toggle('rdy', ok);
+      a.title = ok ? 'On the map site (fetched ' + logIdx[a.dataset.id].d + ', kept 7 days)' : 'Not on the map site yet: opens a GitHub request (click Submit), ready in about 2 minutes';
+    });
+    document.querySelectorAll('.vlogs .lgw').forEach(x => { if (logIdx[x.dataset.id]) x.textContent = 'ready: click TIFF or PNG'; });
+  }
+  function logWatchFor(id) {
+    clearInterval(logWatch); let n = 0;
+    logWatch = setInterval(() => { logIdxLoad(true).then(j => { if (j[id] || ++n > 40) clearInterval(logWatch); }); }, 15000);
+  }
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest && ev.target.closest('.vlogs a.lgr'); if (!a) return;
+    ev.preventDefault();
+    const id = a.dataset.id, kind = a.dataset.k, nm = a.dataset.nm;
+    if (logIdx[id]) {
+      const url = 'logs/' + id + '.' + kind;
+      if (kind === 'png') { window.open(url, '_blank', 'noopener'); return; }
+      const d = document.createElement('a'); d.href = url; d.download = nm + '.tif'; document.body.appendChild(d); d.click(); d.remove(); return;
+    }
+    window.open(RELAY_ISSUE + '?title=' + encodeURIComponent('log ' + id) + '&body=' + encodeURIComponent('Requested from the map: ' + nm + ' (state log id ' + id + '). Submit to fetch it; the map shows "ready" in about 2 minutes.'), '_blank', 'noopener');
+    const w = a.parentNode.querySelector('.lgw'); if (w) w.textContent = 'requested: Submit on GitHub, then wait about 2 minutes';
+    logWatchFor(id);
+  });
   function logList(w) {
     if (!w.lg || !w.lg.length) return '';
     const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
-    return '<div class="vlogs"><b>Logs at the state</b> <small>(opens the TIFF in a new tab: Safari shows it, Chrome downloads it)</small>' + w.lg.map(([n, id]) => '<div><a href="https://pipeline.wyo.gov/whatups/whatup.cfm?nautonum=' + (+id) + '" target="_blank" rel="noopener">' + esc(n) + '</a></div>').join('') + '</div>';
+    const fn = n => (w.a + ' ' + (w.n || '') + ' ' + n).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim();
+    return '<div class="vlogs"><b>Logs at the state</b> <small>(state: direct · TIFF / PNG: through the map site, for blocked networks)</small>' + w.lg.map(([n, id]) => {
+      id = +id;
+      return '<div>' + esc(n) + ' <span class="lgl"><a href="https://pipeline.wyo.gov/whatups/whatup.cfm?nautonum=' + id + '" target="_blank" rel="noopener">state</a> · ' +
+        '<a href="#" class="lgr" data-k="tif" data-id="' + id + '" data-nm="' + esc(fn(n)) + '">TIFF</a> · <a href="#" class="lgr" data-k="png" data-id="' + id + '" data-nm="' + esc(fn(n)) + '">PNG</a></span> <small class="lgw" data-id="' + id + '"></small></div>';
+    }).join('') + '</div>';
   }
   function vertLoad() {
     vertLoaded = true;
@@ -694,6 +734,7 @@
       $('g_vn').textContent = '(' + list.length + ')';
     }).catch(() => { vertLoaded = false; $('g_vn').textContent = '(not available)'; });
   }
+  map.on('popupopen', e => { const el = e.popup.getElement(); if (el && el.querySelector('.vlogs')) logIdxLoad().then(logMark); });
   $('g_vert').addEventListener('change', vertToggle); vertToggle();
 
   /* handle for later work (correlating the surface with horizontal wells, scripts, console) */
