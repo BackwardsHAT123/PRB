@@ -135,6 +135,11 @@ const f=document.getElementById('f');let errs=[];
    ok(op&&/49-009-22266/.test(op.textContent)&&d.getElementById('g_vert').checked,'picking it turns on the vertical layer and opens its popup');w.eval('map').closePopup();}
   q.value='moore mineral';q.dispatchEvent(new w.Event('input'));await sleep(200);ok(/MOORE MINERAL TRUST 4-1/.test(d.getElementById('wres').textContent),'search box finds it by name too');
  q.value='';q.dispatchEvent(new w.Event('input'));const vc=d.getElementById('g_vert');vc.checked=false;vc.dispatchEvent(new w.Event('change',{bubbles:true}));}
+ {const mk=w.eval('typeof vertMk')!=='undefined'?null:null;const d=w.document;const box=d.getElementById('g_vert');box.checked=true;box.dispatchEvent(new w.Event('change',{bubbles:true}));
+  await w.GridMap.showVert('49-009-22266');await sleep(400);const op=d.querySelector('.leaflet-popup-content');
+  const t=op?op.innerHTML:'';ok(/class="lgr" data-k="tif" data-id="63294"/.test(t)&&/data-k="png" data-id="63294"/.test(t)&&/nautonum=63294/.test(t),'log list has state + relay TIFF/PNG links');
+  ok(/49-009-22266 MOORE MINERAL TRUST 4-1 DUAL INDUCTION - FOCUSED/.test(t),'relay download name carries API, well and log name');
+  w.eval('map').closePopup();box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));}
  ok(errs.length==0,'no uncaught page errors'+(errs.length?': '+errs.slice(0,2).join('; '):''));
 }catch(e){ok(false,'harness error: '+e.message)}
 document.getElementById('out').textContent='RESULT '+JSON.stringify(res)+' END'})();

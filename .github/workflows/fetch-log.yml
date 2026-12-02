@@ -1,0 +1,72 @@
+name: Fetch well log
+
+# Log relay: open an issue titled "log 63294" (the state download id; several ids allowed). Only the repo owner's
+# issues are acted on. GitHub's servers fetch the TIFF from the state, keep it plus a PNG copy in logs/ (served by
+# Pages next to the map) and delete logs older than 7 days. The daily schedule only deletes old logs.
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Log download ids (space separated)"
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: fetch-log
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    if: github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'log '))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow
+      - name: Fetch logs (or only delete old ones)
+        id: f
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          IDS: ${{ github.event.inputs.ids }}
+        run: |
+          if [ -n "$TITLE" ]; then python3 tools/fetch_log.py "${TITLE#log }"
+          elif [ -n "$IDS" ]; then python3 tools/fetch_log.py $IDS
+          else python3 tools/fetch_log.py --prune; fi
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A logs
+          git diff --cached --quiet && exit 0
+          git commit -qm "Log relay: ${TITLE:-cleanup}"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done; exit 1
+        env:
+          TITLE: ${{ github.event.issue.title }}
+      - name: Report on the issue and close it
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.event.issue.number }}
+          SITE: https://backwardshat123.github.io/PRB/logs/
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          body=$(python3 - <<'PY'
+          import json, os
+          idx = json.load(open("logs/index.json")); site = os.environ["SITE"]
+          title = os.environ.get("TITLE", "")
+          lines = []
+          for i in title.split()[1:]:
+              r = idx.get(i)
+              lines.append(f"- {i}: [TIFF]({site}{i}.tif) · [PNG]({site}{i}.png) (state file {r['f']}, kept 7 days; live about 1 minute after this)" if r else f"- {i}: not fetched")
+          if os.path.exists("fetch_log_errors.txt"): lines.append("\n" + open("fetch_log_errors.txt").read())
+          print("\n".join(lines))
+          PY
+          )
+          gh issue close "$N" --comment "$body"
