@@ -19,5 +19,11 @@ cur=open(R+"completions.html").read()
 styles="".join(re.findall(r"<style>.*?</style>",cur,re.S)[:2])
 tpl=open(os.path.join(HERE,"template.html")).read()
 html=tpl.replace("/*STYLES*/",styles).replace("/*DATA*/",json.dumps({"ops":OPS,"wells":wells},separators=(",",":")))
-open(R+"production.html","w").write(html)
+# the live page has a hand-made header the template lacks: only swap its data line (const D=...)
+new = [l for l in html.split("\n") if l.startswith("const D=")]
+live = open(R + "production.html").read().split("\n")
+ix = [i for i, l in enumerate(live) if l.startswith("const D=")]
+assert len(new) == 1 and len(ix) == 1, "expected one const D= line in both pages"
+live[ix[0]] = new[0]
+open(R + "production.html", "w").write("\n".join(live))
 print(len(wells),"wells,",len(html)//1024,"KB")
