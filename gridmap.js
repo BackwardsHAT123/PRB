@@ -328,6 +328,7 @@
 #gridbtn.on{background:var(--accent);color:#fff}
 #gridpop{position:absolute;z-index:1000;left:52px;top:256px;width:268px;max-height:calc(100% - 276px);overflow:auto;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px #0003;font-size:12px}
 #gridpop[hidden]{display:none}
+.vlogs{margin-top:6px;padding-top:5px;border-top:1px solid var(--line);font-size:12px}.vlogs div{margin:2px 0}
 #gridpop h4{margin:8px 0 2px;font-size:12px;border-top:1px solid var(--line);padding-top:6px}#gridpop h4:first-child{border:0;margin-top:0;padding:0}
 #gridpop label{display:block;margin:3px 0 0}#gridpop label.ck{display:flex;gap:5px;align-items:center}
 #gridpop select,#gridpop input[type=text],#gridpop input[type=number]{width:100%;box-sizing:border-box;padding:3px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;font:inherit}
@@ -678,12 +679,18 @@
   function vertToggle() {
     if ($('g_vert').checked) { vertGrp.addTo(map); if (!vertLoaded) vertLoad(); } else map.removeLayer(vertGrp);
   }
+  /* logs the state lists for the well (name + state download id); each link downloads that log's TIFF from the state (opens in Preview; Chrome cannot show TIFFs) */
+  function logList(w) {
+    if (!w.lg || !w.lg.length) return '';
+    const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+    return '<div class="vlogs"><b>Logs at the state</b> <small>(click to download the TIFF)</small>' + w.lg.map(([n, id]) => '<div><a href="https://pipeline.wyo.gov/whatups/whatup.cfm?nautonum=' + (+id) + '" target="_blank" rel="noopener" download>' + esc(n) + '</a></div>').join('') + '</div>';
+  }
   function vertLoad() {
     vertLoaded = true;
     fetch('data/vertical_wells.json').then(r => r.json()).then(list => {
       const dk = isDark();
       list.forEach(w => L.circleMarker([w.ll[1], w.ll[0]], { radius: 2.8, weight: 1, color: dk ? '#fff' : '#fff', fillColor: dk ? '#c9c9c9' : '#3b3b3b', fillOpacity: 1 })
-        .bindPopup('<b>' + (w.n || '') + '</b><br>API <a href="https://pipeline.wyo.gov/wellapi.cfm?nAPINO=' + (+w.a.split('-')[1]) + w.a.split('-')[2] + '" target="_blank" rel="noopener">' + w.a + '</a><br>' + (w.o || '') + '<br>' + [w.y ? 'spud ' + w.y : '', w.td ? 'TD ' + w.td.toLocaleString() + ' ft' : '', w.f || ''].filter(Boolean).join(' · ') + '<br><i>vertical well, induction log reviewed</i>').addTo(vertGrp));
+        .bindPopup('<b>' + (w.n || '') + '</b><br>API <a href="https://pipeline.wyo.gov/wellapi.cfm?nAPINO=' + (+w.a.split('-')[1]) + w.a.split('-')[2] + '" target="_blank" rel="noopener">' + w.a + '</a><br>' + (w.o || '') + '<br>' + [w.y ? 'spud ' + w.y : '', w.td ? 'TD ' + w.td.toLocaleString() + ' ft' : '', w.f || ''].filter(Boolean).join(' · ') + '<br><i>vertical well, induction log reviewed</i>' + logList(w)).addTo(vertGrp));
       $('g_vn').textContent = '(' + list.length + ')';
     }).catch(() => { vertLoaded = false; $('g_vn').textContent = '(not available)'; });
   }

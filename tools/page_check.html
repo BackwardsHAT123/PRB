@@ -125,6 +125,9 @@ const f=document.getElementById('f');let errs=[];
   $('dsurm').click();clk(.8,1.8);ok(st().dsus[1].picks.length==0,'Remove by click takes the piece out');$('dsurm').click();
   $('aoibtn').click();ok($('dsupop').hidden,'opening AOI closes the DSU panel');$('aoibtn').click();
   st().dsus=[];w.localStorage.removeItem('prb_dsu');}
+ {const d=w.document,vc=d.getElementById('g_vert');if(!vc.checked){vc.checked=true;vc.dispatchEvent(new w.Event('change',{bubbles:true}))}let mk=null;for(let i=0;i<40&&!mk;i++){await sleep(200);w.eval('map').eachLayer(l=>{if(l.getPopup&&l.getPopup()&&/MOORE|4-1/.test(String(l.getPopup().getContent()))&&/49-009-22266/.test(String(l.getPopup().getContent())))mk=l})}
+  const c=mk?String(mk.getPopup().getContent()):'';ok(/Logs at the state/.test(c)&&/DENSILOG NEUTRON GAMMA RAY/.test(c)&&/nautonum=63296/.test(c),'test well 49-009-22266 popup lists its state logs with download links');
+  vc.checked=false;vc.dispatchEvent(new w.Event('change',{bubbles:true}));}
  ok(errs.length==0,'no uncaught page errors'+(errs.length?': '+errs.slice(0,2).join('; '):''));
 }catch(e){ok(false,'harness error: '+e.message)}
 document.getElementById('out').textContent='RESULT '+JSON.stringify(res)+' END'})();
