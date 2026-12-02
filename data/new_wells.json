@@ -1031,6 +1031,78 @@
 "r": "Niobrara",
 "cty": "Campbell",
 "sec": "12-41N-72W"
+},
+{
+"d": "2026-12-02",
+"t": "add",
+"a": "49-005-77743",
+"n": "Stevenson 0409-07H",
+"o": "EOG",
+"s": "Active Permit",
+"f": "Wildcat",
+"r": "Niobrara",
+"cty": "Campbell",
+"sec": "33-42N-73W"
+},
+{
+"d": "2026-12-02",
+"t": "rem",
+"a": "49-005-63216",
+"n": "ANNIE 22-15-1TH",
+"o": "EMEP II",
+"s": "Active Permit",
+"f": "Wildcat",
+"r": "Turner",
+"cty": "Campbell",
+"sec": "22-44N-71W"
+},
+{
+"d": "2026-12-02",
+"t": "rem",
+"a": "49-009-49800",
+"n": "Brut Fed 3671-14-23-13 MH",
+"o": "Anschutz",
+"s": "Active Permit",
+"f": "SCOTT",
+"r": "Mowry",
+"cty": "Converse",
+"sec": "14-36N-71W"
+},
+{
+"d": "2026-12-02",
+"t": "rem",
+"a": "49-009-49802",
+"n": "Brut Fed 3671-14-23-15 MH",
+"o": "Anschutz",
+"s": "Active Permit",
+"f": "SCOTT",
+"r": "Mowry",
+"cty": "Converse",
+"sec": "14-36N-71W"
+},
+{
+"d": "2026-12-02",
+"t": "rem",
+"a": "49-009-49803",
+"n": "Brut Fed 3671-14-23-14 MH",
+"o": "Anschutz",
+"s": "Active Permit",
+"f": "SCOTT",
+"r": "Mowry",
+"cty": "Converse",
+"sec": "14-36N-71W"
+},
+{
+"d": "2026-12-02",
+"t": "rem",
+"a": "49-009-49808",
+"n": "GORLOCK FED 3573-0113 3H",
+"o": "Continental",
+"s": "Active Permit",
+"f": null,
+"r": "Unknown",
+"cty": "Converse",
+"sec": "-"
 }
 ]
 }
