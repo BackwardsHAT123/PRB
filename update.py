@@ -416,7 +416,29 @@ def record_new_wells(entries):
     json.dump({"log": [r for r in log if r["d"] >= cutoff]}, open(NEWWELLS, "w"), indent=0)
 
 
+def reclass_spudded(wells, prod_path=None):
+    """Tom's rule (2026-12-01): a well the state still lists as 'Well Spudded' but that has reported oil or gas is shown as producing.
+    The state's own status is kept in 'sx' (the popup shows it). Runs on every write, so it follows the latest production file."""
+    prod_path = prod_path or PRODUCTION
+    P = json.load(open(prod_path)) if os.path.exists(prod_path) else {}
+    n = 0
+    for w in wells:
+        if w.get("sx") and w.get("s") != w["sx"] and w["sx"] != "Well Spudded":
+            w.pop("sx")                          # stale flag
+        if w.get("s") == "Well Spudded" or w.get("sx") == "Well Spudded":
+            p = P.get(w["a"]) or {}
+            oil, gas = sum(p.get("o") or []), sum(p.get("g") or [])
+            if oil > 0 or gas > 0:
+                w["sx"] = "Well Spudded"
+                w["s"] = "Producing Oil Well" if oil > 0 else "Producing Gas Well"
+                n += 1
+            elif w.get("sx"):
+                w["s"] = w.pop("sx")
+    return n
+
+
 def write_index(wells, rigs):
+    reclass_spudded(wells)
     s = wellsio.read_index(INDEX)
     i = s.index("const D=") + 8
     j = s.index(";\nconst GRID", i)
