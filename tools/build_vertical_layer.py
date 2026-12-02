@@ -102,5 +102,10 @@ for api in apis:
     out.append({"a": api, "n": " ".join(name.split()), "o": r["Operator"], "y": int(spud) if spud.isdigit() else None,
                 "td": int(float(td)) if td else None, "f": bf.get(str(int(api[3:6]) * 100000 + int(api[7:])), ""),
                 "ll": [round(loc[api][0], 5), round(loc[api][1], 5)]})
+# keep the state log lists ("lg", from PRB_work/log_lists/fetch_lists.py) already in the layer
+old = {w["a"]: w.get("lg") for w in json.load(open(a.out))} if os.path.exists(a.out) else {}
+for w in out:
+    if old.get(w["a"]):
+        w["lg"] = old[w["a"]]
 json.dump(out, open(a.out, "w"), separators=(",", ":"))
 print(f"{len(out)} wells written to {a.out}; {len(miss)} without a location: {miss[:10]}")
