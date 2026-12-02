@@ -143,6 +143,9 @@ const f=document.getElementById('f');let errs=[];
   w.eval('map').closePopup();box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));}
  {const d=w.document,box=d.getElementById('g_vert');box.checked=true;box.dispatchEvent(new w.Event('change',{bubbles:true}));await w.GridMap.showVert('49-009-22210');await sleep(400);
   const op=d.querySelector('.leaflet-popup-content');ok(op&&/WERNER BOLLEY 5-1/.test(op.textContent)&&/DUAL INDUCTION - SFL/.test(op.textContent)&&op.querySelectorAll('a.lgr').length==10,'other vertical wells list their state logs (49-009-22210: 5 logs)');
+  {const m=w.eval('map');let mk=null;m.eachLayer(l=>{if(!mk&&l.getPopup&&/vertical well, induction/.test(String(l.getPopup()&&l.getPopup().getContent())))mk=l});m.closePopup();
+   m.setZoom(9,{animate:false});await sleep(300);const r9=mk&&mk.getRadius();m.setZoom(15,{animate:false});await sleep(300);const r15=mk&&mk.getRadius();
+   ok(mk&&r9<2&&r15>4.5,'vertical well dots grow with zoom (z9 '+r9+', z15 '+r15+')');}
   w.eval('map').closePopup();box.checked=false;box.dispatchEvent(new w.Event('change',{bubbles:true}));}
  {const d=w.document,$=id=>d.getElementById(id),open=id=>!$(id).hidden;
   ok(!!$('topbar')&&$('tbsearch').contains($('wsearch'))&&$('tbcb').contains($('cb')),'menu bar holds the search box and Color by');

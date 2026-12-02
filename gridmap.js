@@ -725,11 +725,16 @@
         '<a href="#" class="lgr" data-k="tif" data-id="' + id + '" data-nm="' + esc(fn(n)) + '">TIFF</a> · <a href="#" class="lgr" data-k="png" data-id="' + id + '" data-nm="' + esc(fn(n)) + '">PNG</a></span> <small class="lgw" data-id="' + id + '"></small></div>';
     }).join('') + '</div>';
   }
+  /* vertical-well dots grow with zoom: small at basin scale, larger close in */
+  const vertR = z => Math.max(1.5, Math.min(7, 1.5 + (z - 9) * 0.6));
+  const vertW = z => z < 10 ? 0.5 : 1;
+  map.on('zoomend', () => { const z = map.getZoom(), r = vertR(z), w = vertW(z); for (const k in vertMk) vertMk[k].setRadius(r).setStyle({ weight: w }); });
   function vertLoad() {
     vertLoaded = true;
     vertReady = fetch('data/vertical_wells.json').then(r => r.json()).then(list => {
       const dk = isDark();
-      list.forEach(w => vertMk[w.a] = L.circleMarker([w.ll[1], w.ll[0]], { radius: 2.8, weight: 1, color: dk ? '#fff' : '#fff', fillColor: dk ? '#c9c9c9' : '#3b3b3b', fillOpacity: 1 })
+      const z0 = map.getZoom();
+      list.forEach(w => vertMk[w.a] = L.circleMarker([w.ll[1], w.ll[0]], { radius: vertR(z0), weight: vertW(z0), color: dk ? '#fff' : '#fff', fillColor: dk ? '#c9c9c9' : '#3b3b3b', fillOpacity: 1 })
         .bindPopup('<b>' + (w.n || '') + '</b><br>API <a href="https://pipeline.wyo.gov/wellapi.cfm?nAPINO=' + (+w.a.split('-')[1]) + w.a.split('-')[2] + '" target="_blank" rel="noopener">' + w.a + '</a><br>' + (w.o || '') + '<br>' + [w.y ? 'spud ' + w.y : '', w.td ? 'TD ' + w.td.toLocaleString() + ' ft' : '', w.f || ''].filter(Boolean).join(' · ') + '<br><i>vertical well, induction log reviewed</i>' + logList(w)).addTo(vertGrp));
       $('g_vn').textContent = '(' + list.length + ')';
     }).catch(() => { vertLoaded = false; $('g_vn').textContent = '(not available)'; });
