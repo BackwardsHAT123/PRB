@@ -1,9 +1,9 @@
 name: Daily production refresh
 
-# 300 stalest wells a day (no data first, then older than 25 days): the ~3,900 wells cycle in about 2 weeks.
+# The 300 stalest wells every day (no data first, then oldest fetch): the ~3,900 wells cycle in about 2 weeks.
 # Separate from the daily data update so slow header days cannot crowd it out. Also rebuilds the dashboard tables
-# and the production page data. 08:22 UTC = 1:22 am Mountain standard time (2:22 am in summer); GitHub may start
-# scheduled runs late.
+# and the production page data. Tom's Mac starts it at 1:22 am (workflow_dispatch); the 08:22 UTC schedule is a
+# backup that does nothing if such a run already succeeded in the last 20 hours (GitHub starts schedules late).
 on:
   schedule:
     - cron: "22 8 * * *"
@@ -17,6 +17,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: read
 
 concurrency:
   group: data-update          # never at the same time as the daily data update
@@ -27,13 +28,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Skip the backup schedule if a started run already succeeded
+        id: gate
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '20 hours ago' +%FT%TZ)
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily-production.yml --event workflow_dispatch --status success --limit 5 --json createdAt --jq "[.[] | select(.createdAt > \"$since\")] | length")
+          if [ "${n:-0}" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Already ran today; nothing to do."; fi
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
       - run: pip install --quiet numpy
+        if: steps.gate.outputs.skip != 'true'
       - name: Refresh production and rebuild tables
+        if: steps.gate.outputs.skip != 'true'
         env:
           N: ${{ github.event.inputs.wells || '300' }}
         run: python3 tools/production/daily_prod.py "$N"
       - name: Commit
+        if: steps.gate.outputs.skip != 'true'
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add data/production.json data/wells.js dashboard/data production.html
