@@ -1,5 +1,5 @@
 """Daily production run (GitHub Action .github/workflows/daily-production.yml, 01:22 Mountain).
-Refreshes production for the stalest wells (no data first, then older than 25 days), up to N per run (default 300),
+Refreshes production for the N stalest wells every night (default 300; no data first, then oldest fetch),
 applies the spudded->producing rule, rewrites data/wells.js, rebuilds the dashboard tables and the production page's data.
     python3 tools/production/daily_prod.py [N]
 Production pages are keyed by the short API (prod.short_api), never the state PKey."""
@@ -21,7 +21,7 @@ wells = json.loads(s[i:j])
 pk = {v["API Number"]: k for k, v in json.load(open(update.HEADERS)).items()}
 items = [(w["a"], prod.short_api(w["a"])) for w in wells if w["a"] in pk and not w.get("pr")]
 log(f"{len(items)} wells eligible; refreshing up to {N}")
-prod.refresh(update.PRODUCTION, items, log, max_per_run=N)
+prod.refresh(update.PRODUCTION, items, log, max_per_run=N, stale_days=1)   # always the N oldest, so refreshes stay spread out
 
 before = {w["a"]: w["s"] for w in wells}
 k = update.reclass_spudded(wells)
