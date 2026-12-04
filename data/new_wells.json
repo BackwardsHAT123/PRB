@@ -1103,6 +1103,30 @@
 "r": "Unknown",
 "cty": "Converse",
 "sec": "-"
+},
+{
+"d": "2026-12-04",
+"t": "add",
+"a": "49-009-50781",
+"n": "GEORGE 3367-6-TP9H",
+"o": "Oxy",
+"s": "Active Permit",
+"f": "Wildcat",
+"r": "Teapot",
+"cty": "Converse",
+"sec": "07-33N-67W"
+},
+{
+"d": "2026-12-04",
+"t": "add",
+"a": "49-009-50784",
+"n": "GEORGE FED 3367-6-TP11H",
+"o": "Oxy",
+"s": "Active Permit",
+"f": "Wildcat",
+"r": "Teapot",
+"cty": "Converse",
+"sec": "07-33N-67W"
 }
 ]
 }

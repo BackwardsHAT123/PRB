@@ -1,19 +1,4 @@
 {
-"updated": "2026-12-03",
-"wells": [
-{
-"a": "49-009-50781",
-"n": "GEORGE 3367-6-TP9H",
-"why": "no header page",
-"cty": "Converse",
-"first_seen": "2026-12-02"
-},
-{
-"a": "49-009-50784",
-"n": "GEORGE FED 3367-6-TP11H",
-"why": "no header page",
-"cty": "Converse",
-"first_seen": "2026-12-02"
-}
-]
+"updated": "2026-12-04",
+"wells": []
 }
