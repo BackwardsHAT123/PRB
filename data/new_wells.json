@@ -1127,6 +1127,54 @@
 "r": "Teapot",
 "cty": "Converse",
 "sec": "07-33N-67W"
+},
+{
+"d": "2026-12-05",
+"t": "rem",
+"a": "49-009-49814",
+"n": "Billings 24NXH",
+"o": "1876 Resources",
+"s": "Active Permit",
+"f": "Wildcat",
+"r": "Niobrara",
+"cty": "Converse",
+"sec": "30-35N-67W"
+},
+{
+"d": "2026-12-05",
+"t": "rem",
+"a": "49-009-49815",
+"n": "Dillon 21NXH",
+"o": "1876 Resources",
+"s": "Active Permit",
+"f": "Wildcat",
+"r": "Niobrara",
+"cty": "Converse",
+"sec": "30-35N-67W"
+},
+{
+"d": "2026-12-05",
+"t": "rem",
+"a": "49-009-49819",
+"n": "Dillon 24NXH",
+"o": "1876 Resources",
+"s": "Active Permit",
+"f": "Wildcat",
+"r": "Niobrara",
+"cty": "Converse",
+"sec": "30-35N-67W"
+},
+{
+"d": "2026-12-05",
+"t": "rem",
+"a": "49-009-49820",
+"n": "Dillon 22NXH",
+"o": "1876 Resources",
+"s": "Active Permit",
+"f": "Wildcat",
+"r": "Niobrara",
+"cty": "Converse",
+"sec": "30-35N-67W"
 }
 ]
 }
