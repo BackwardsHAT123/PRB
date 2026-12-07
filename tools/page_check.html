@@ -136,6 +136,35 @@ const f=document.getElementById('f');let errs=[];
   $('dsurm').click();clk(.8,1.8);ok(st().dsus[1].picks.length==0,'Remove by click takes the piece out');$('dsurm').click();
   $('aoibtn').click();ok($('dsupop').hidden,'opening AOI closes the DSU panel');$('aoibtn').click();
   st().dsus=[];w.localStorage.removeItem('prb_dsu');}
+ {const d=w.document,$=id=>d.getElementById(id),V=w.SEIS,M=w.eval('map');ok(!!V,'3D seismic tool loads');
+  const st=()=>V.state(),cl=(la,ln)=>M.fire('click',{latlng:w.L.latLng(la,ln)});st().svs=[];M.setView([43.9,-105.6],11,{animate:false});await sleep(300);if($('seispop').hidden)$('seisbtn').click();
+  ok($('seisfm').value=='orange'&&$('seisoa').value=='25'&&$('seisc').value=='#fb923c','default fill is light orange at 25%');
+  $('seisgo').click();ok(V.mode()=='draw'&&$('seisgo').classList.contains('on')&&!$('seisfin').hidden,'Draw outline starts drawing and shows Finish');
+  cl(43.95,-105.7);cl(43.95,-105.5);cl(43.85,-105.5);cl(43.85,-105.6);$('seisundo').click();cl(43.85,-105.7);
+  cl(43.95,-105.7);ok(st().svs.length==1&&st().svs[0].ll.length==4&&V.mode()==null,'clicking the first corner closes a 4-corner outline (after one undo)');
+  const a=V.geo().features[0].properties.sq_mi;ok(a>67&&a<71,'area about 68.7 sq mi ('+a+')');
+  $('seisnm').value='Test 3D';$('seisnm').onchange();$('seisyr').value='2008';$('seisyr').onchange();$('seisrp').value='2014; 2021';$('seisrp').onchange();$('seisopr').value='Acme Geophysical';$('seisopr').onchange();
+  const s0=st().svs[0];ok(s0.name=='Test 3D'&&s0.yr=='2008'&&s0.rp.join()=='2014,2021'&&s0.op=='Acme Geophysical','name, vintage, reprocessing years and operator are saved');
+  $('seisyr').value='08';$('seisyr').onchange();ok(s0.yr=='2008'&&/4-digit year/.test($('seism').textContent),'a bad vintage is refused');
+  const pth=()=>d.querySelector('.leaflet-seis-pane path');ok(pth()&&pth().getAttribute('fill')=='#fb923c'&&pth().getAttribute('fill-opacity')=='0.25'&&pth().getAttribute('stroke')=='#c2410c','outline draws light orange fill at 25% with dark orange border');
+  $('seisoa').value=60;$('seisoa').oninput();ok(pth().getAttribute('fill-opacity')=='0.6','opacity slider changes the fill');
+  $('seisfm').value='none';$('seisfm').onchange();ok(pth().getAttribute('fill')=='none'&&$('seisoa').disabled,'No fill leaves only the outline');
+  $('seisc').value='#3366cc';$('seisc').oninput();ok($('seisfm').value=='one'&&pth().getAttribute('fill')=='#3366cc','picking a colour switches to Custom colour');$('seisfm').value='orange';$('seisfm').onchange();$('seisoa').value=25;$('seisoa').oninput();
+  await sleep(300);ok([...d.querySelectorAll('.seislab')].some(x=>/Test 3D/.test(x.textContent)&&/2008/.test(x.textContent)),'label shows name and vintage');
+  $('seislb2').checked=false;$('seislb2').onchange();ok(!d.querySelector('.seislab'),'labels switch off from the Layers menu');$('seislb2').checked=true;$('seislb2').onchange();
+  cl(43.9,-105.6);await sleep(100);const pp=d.querySelector('.leaflet-popup-content');ok(pp&&/Test 3D/.test(pp.textContent)&&/Shot 2008/.test(pp.textContent)&&/Reprocessed 2014, 2021/.test(pp.textContent)&&/Acme Geophysical/.test(pp.textContent),'clicking inside the survey shows its details');M.closePopup();
+  $('seised').click();ok(d.querySelectorAll('.seish:not(.mid)').length==4&&d.querySelectorAll('.seish.mid').length==4,'Edit corners shows 4 corner and 4 middle handles');
+  d.querySelector('.seish:not(.mid)').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));ok(st().svs[0].ll.length==3,'clicking a corner deletes it');$('seised').click();ok(!d.querySelector('.seish'),'Done editing removes the handles');
+  let got=null;const oc=w.URL.createObjectURL;w.URL.createObjectURL=b=>{got=b;return 'blob:x'};$('seisex').click();await sleep(100);w.URL.createObjectURL=oc;const g=got&&JSON.parse(await got.text());
+  ok(g&&g.features.length==1&&g.features[0].properties.vintage=='2008'&&g.features[0].properties.reprocessed.join()=='2014,2021'&&g.features[0].geometry.coordinates[0].length==4,'export writes a GeoJSON polygon with the survey details');
+  $('seisnew').click();ok(st().svs.length==2&&V.mode()=='draw','New survey adds a second survey and starts drawing');w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));ok(V.mode()==null&&!st().svs[1].ll,'Esc cancels drawing');
+  ok(V.geo().features[1].geometry===null,'a survey with no outline still exports its details');
+  let r=V.load(JSON.parse(JSON.stringify(g)));ok(r.added==0&&r.dup==1,'loading the same file again skips the survey already there');
+  st().svs=[];r=V.load(JSON.parse(JSON.stringify(g)));ok(r.added==1&&st().svs[0].name=='Test 3D'&&st().svs[0].op=='Acme Geophysical','reloading the exported file restores the survey');
+  let er='';try{V.parse({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[450000,4860000],[460000,4860000],[460000,4870000],[450000,4860000]]]}}]})}catch(e){er=e.message}ok(/latitude\/longitude/.test(er),'a projected (non lat/long) file is refused with a clear message');
+  $('seisl').checked=false;$('seisl').onchange();ok(!pth()&&!$('seissh').checked,'layer toggles off from the Layers menu');$('seisl').checked=true;$('seisl').onchange();
+  $('aoibtn').click();ok($('seispop').hidden,'opening AOI closes the seismic panel');$('aoibtn').click();
+  ok(!!w.localStorage.getItem('prb_seis'),'surveys are saved in this browser');st().svs=[];w.localStorage.removeItem('prb_seis');}
  {const d=w.document,vc=d.getElementById('g_vert');if(!vc.checked){vc.checked=true;vc.dispatchEvent(new w.Event('change',{bubbles:true}))}let mk=null;for(let i=0;i<40&&!mk;i++){await sleep(200);w.eval('map').eachLayer(l=>{if(l.getPopup&&l.getPopup()&&/MOORE|4-1/.test(String(l.getPopup().getContent()))&&/49-009-22266/.test(String(l.getPopup().getContent())))mk=l})}
   const c=mk?String(mk.getPopup().getContent()):'';ok(/Logs at the state/.test(c)&&/DENSILOG NEUTRON GAMMA RAY/.test(c)&&/nautonum=63296/.test(c)&&/target="_blank"/.test(c)&&!/ download>/.test(c),'test well 49-009-22266 popup lists its state logs with download links');
   vc.checked=false;vc.dispatchEvent(new w.Event('change',{bubbles:true}));}
