@@ -1262,18 +1262,18 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}},msg
 map.createPane('seis').style.zIndex=394;const grp=L.layerGroup(),lab=L.layerGroup(),tmp=L.layerGroup().addTo(map),rend=L.svg({pane:'seis'});let mode=null,pts=[],band=null;
 const fillc=()=>st.fm==='one'?st.color:DFILL,shade=(h,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.substr(i,2),16)*f).toString(16).padStart(2,'0')).join(''),linec=()=>st.fm==='one'?shade(st.color,.6):DLINE;
 const cur=()=>st.svs[st.cur],has=s=>!!(s&&s.ll&&s.ll.length>2),acres=s=>has(s)?A.acres(s.ll):0,rp=s=>(s.rp||[]).join(', ');
-const area=s=>has(s)?(acres(s)/640).toFixed(1)+' sq mi ('+Math.round(acres(s)).toLocaleString()+' ac)':'no outline yet';
+const sqmi=s=>(acres(s)/640).toFixed(1)+' sq mi',area=s=>has(s)?(acres(s)/640).toFixed(1)+' sq mi ('+Math.round(acres(s)).toLocaleString()+' ac)':'no outline yet';
 const info=s=>'<b>'+esc(s.name)+'</b> <small>3D seismic</small>'+(s.yr?'<br>Shot '+esc(s.yr):'')+(rp(s)?'<br>Reprocessed '+esc(rp(s)):'')+(s.op?'<br>Original operator: '+esc(s.op):'')+'<br><small>'+area(s)+'</small>';
 function centre(ll){/* area centroid (lng as x, lat as y) */let a=0,x=0,y=0;for(let i=0,j=ll.length-1;i<ll.length;j=i++){const f=ll[j][1]*ll[i][0]-ll[i][1]*ll[j][0];a+=f;x+=(ll[j][1]+ll[i][1])*f;y+=(ll[j][0]+ll[i][0])*f}
 return a?[y/(3*a),x/(3*a)]:[ll.reduce((s,p)=>s+p[0],0)/ll.length,ll.reduce((s,p)=>s+p[1],0)/ll.length]}
 function relabel(){lab.clearLayers();if(!st.show||!st.lbl)return;const b=map.getBounds().pad(.2);
 st.svs.forEach(s=>{if(!has(s))return;const c=centre(s.ll);if(!b.contains(c))return;const px=s.ll.map(p=>map.latLngToContainerPoint(p)),w=Math.max(...px.map(p=>p.x))-Math.min(...px.map(p=>p.x)),h=Math.max(...px.map(p=>p.y))-Math.min(...px.map(p=>p.y));if(w<40||h<20)return;
 const sub=[s.yr,rp(s)&&'rp '+rp(s)].filter(Boolean).join(' · ');
-L.marker(c,{pane:'seis',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="seislab" style="color:${linec()}">${esc(s.name)}${sub&&h>=34?'<br><small>'+esc(sub)+'</small>':''}</div>`})}).addTo(lab)})}
+L.marker(c,{pane:'seis',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="seislab" style="color:${linec()}">${esc(s.name)} (${sqmi(s)})${sub&&h>=34?'<br><small>'+esc(sub)+'</small>':''}</div>`})}).addTo(lab)})}
 function shapes(){grp.clearLayers();const nf=st.fm==='none';st.svs.forEach((s,n)=>{if(has(s))L.polygon(s.ll,{renderer:rend,pane:'seis',color:linec(),weight:n===st.cur&&mode?3:2,opacity:1,fill:!nf,fillColor:fillc(),fillOpacity:st.op/100,interactive:false}).addTo(grp)});
 if(st.show&&!map.hasLayer(grp))grp.addTo(map);if(!st.show&&map.hasLayer(grp))map.removeLayer(grp);if(!map.hasLayer(lab))lab.addTo(map)}
 function redraw(){shapes();const nf=st.fm==='none';seisl.checked=seissh.checked=st.show;seislb.checked=seislb2.checked=!!st.lbl;seisfm.value=st.fm;seisc.value=fillc();seisoa.value=st.op;seisoa.disabled=nf;seisoav.textContent=nf?'no fill':st.op+'%';
-if(st.cur>=st.svs.length)st.cur=Math.max(0,st.svs.length-1);seissel.innerHTML=st.svs.length?st.svs.map((s,n)=>`<option value="${n}">${esc(s.name)}${s.yr?' ('+esc(s.yr)+')':''}</option>`).join(''):'<option value="">No surveys yet</option>';seissel.value=st.svs.length?st.cur:'';
+if(st.cur>=st.svs.length)st.cur=Math.max(0,st.svs.length-1);seissel.innerHTML=st.svs.length?st.svs.map((s,n)=>`<option value="${n}">${esc(s.name)}${s.yr?' ('+esc(s.yr)+')':''}${has(s)?', '+sqmi(s):''}</option>`).join(''):'<option value="">No surveys yet</option>';seissel.value=st.svs.length?st.cur:'';
 const s=cur();[seisnm,seisyr,seisrp,seisopr,seisdel].forEach(e=>e.disabled=!s);seised.disabled=!has(s);seisnm.value=s?s.name:'';seisyr.value=s&&s.yr||'';seisrp.value=s?rp(s):'';seisopr.value=s&&s.op||'';
 seisgo.textContent=mode==='draw'?'Cancel drawing':has(s)?'Redraw outline':'Draw outline';seised.textContent=mode==='edit'?'Done editing':'Edit corners';seisfin.hidden=seisundo.hidden=mode!=='draw';
 seist.textContent=st.svs.length?`${st.svs.length} survey${st.svs.length>1?'s':''}`+(s?`; ${s.name}: ${area(s)}`:''):'No surveys yet. Click Draw outline (or New survey) to start one.';relabel()}
