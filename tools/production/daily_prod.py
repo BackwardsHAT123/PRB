@@ -1,6 +1,6 @@
 """Daily production run (GitHub Action .github/workflows/daily-production.yml, 01:22 Mountain).
 Refreshes production for the N stalest wells every night (default 300; no data first, then oldest fetch),
-applies the spudded->producing rule, rewrites data/wells.js, rebuilds the dashboard tables and the production page's data.
+drops production records for wells no longer on the map, applies the spudded->producing rule, rewrites data/wells.js, rebuilds the dashboard tables and the production page's data.
     python3 tools/production/daily_prod.py [N]
 Production pages are keyed by the short API (prod.short_api), never the state PKey."""
 import datetime, json, os, shutil, subprocess, sys, tempfile
@@ -22,6 +22,26 @@ pk = {v["API Number"]: k for k, v in json.load(open(update.HEADERS)).items()}
 items = [(w["a"], prod.short_api(w["a"])) for w in wells if w["a"] in pk and not w.get("pr")]
 log(f"{len(items)} wells eligible; refreshing up to {N}")
 prod.refresh(update.PRODUCTION, items, log, max_per_run=N, stale_days=1)   # always the N oldest, so refreshes stay spread out
+
+
+def drop_orphans(path, on_map, log):
+    """Remove production records for wells no longer on the map (the refresh above never updates them).
+    Skips if the map looks wrong (under 1,000 wells) or the cut would be large (over 5% of records)."""
+    res = json.load(open(path))
+    gone = sorted(a for a in res if a not in on_map)
+    if not gone:
+        return 0
+    if len(on_map) < 1000 or len(gone) > 0.05 * len(res):
+        log(f"orphan cleanup SKIPPED: {len(gone)} of {len(res)} records not on a {len(on_map)}-well map; check by hand")
+        return 0
+    for a in gone:
+        del res[a]
+    json.dump(res, open(path, "w"), separators=(",", ":"))
+    log(f"dropped {len(gone)} production records for wells no longer on the map: {', '.join(gone)}")
+    return len(gone)
+
+
+drop_orphans(update.PRODUCTION, {w["a"] for w in wells}, log)
 
 before = {w["a"]: w["s"] for w in wells}
 k = update.reclass_spudded(wells)
