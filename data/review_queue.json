@@ -1,4 +1,19 @@
 {
-"updated": "2026-12-08",
-"wells": []
+"updated": "2026-12-09",
+"wells": [
+{
+"a": "49-009-50889",
+"n": "Stock Dog 4074-19-18-3NH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-09"
+},
+{
+"a": "49-009-50893",
+"n": "Stock Dog 4074-19-18-2NH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-09"
+}
+]
 }
