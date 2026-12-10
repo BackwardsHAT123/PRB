@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-09",
+"updated": "2026-12-10",
 "wells": [
 {
 "a": "49-009-50889",
@@ -9,11 +9,46 @@
 "first_seen": "2026-12-09"
 },
 {
+"a": "49-009-50892",
+"n": "Stock Dog 4074-19-18-1SH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-10"
+},
+{
 "a": "49-009-50893",
 "n": "Stock Dog 4074-19-18-2NH",
 "why": "no header page",
 "cty": "Converse",
 "first_seen": "2026-12-09"
+},
+{
+"a": "49-009-50969",
+"n": "Sebastian Fed 3571-0223 3NH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-10"
+},
+{
+"a": "49-009-50970",
+"n": "Sebastian Fed 3571-0223 2NH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-10"
+},
+{
+"a": "49-009-50971",
+"n": "Sebastian Fed 3571-0223 1MH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-10"
+},
+{
+"a": "49-009-50975",
+"n": "Sebastian Fed 3571-0223 1NH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-10"
 }
 ]
 }
