@@ -139,3 +139,6 @@ Stored in `data/overrides.json` with a note shown in the popup; fx codes: 10 sur
 The reader's Python environment (Python 3.13) lives outside the repo at `PRB_work/conv2/ocrenv`. To rebuild it anywhere:
 
     python3 -m venv ocrenv && ocrenv/bin/pip install -r tools/requirements-ocr.txt
+
+## Recurring job (from Dec 13, 2026)
+`.github/workflows/survey-chunk.yml` runs `tools/survey_job.py` daily at 2:17 pm Mountain: 50 straight-line wells, nearest T42N R72W first, read at 3.2x, exact results applied (all operators and counties). Held results: `tools/survey_work/survey_held_auto.json` (shifted paths still need Tom's OK). Progress: `survey_out_auto.jsonl`. Opens the issue "Survey reconciliation stopped early" if the state blocks it. Run by hand: `gh workflow run survey-chunk.yml -f wells=50`. Stop: `gh workflow disable survey-chunk.yml`.

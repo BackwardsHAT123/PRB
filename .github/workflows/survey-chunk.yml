@@ -1,0 +1,70 @@
+name: Survey reconciliation
+
+# One chunk a day of straight-line wells, nearest T42N R72W first (tools/survey_job.py). The state site blocked
+# earlier runs after about 200-300 wells in a few hours, so a chunk is 50 wells at one request per 3 seconds.
+# Only exact results are drawn. Starts 2:17 pm Mountain, away from the two daily jobs.
+on:
+  schedule:
+    - cron: "17 21 * * *"
+  workflow_dispatch:
+    inputs:
+      wells:
+        description: "Wells to read this run (keep at 60 or fewer)"
+        required: false
+        default: "50"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: data-update          # never at the same time as the daily jobs
+  cancel-in-progress: false
+
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet -r tools/requirements-ocr.txt
+      - name: Read the next chunk
+        id: read
+        env:
+          N: ${{ github.event.inputs.wells || '50' }}
+        run: |
+          code=0; python3 tools/survey_job.py "$N" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" = 0 ] || [ "$code" = 2 ]
+      - name: Check and commit
+        run: |
+          python3 tools/survey_coverage.py
+          node tools/test_gridcore.js
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          keep=$(mktemp -d)
+          cp tools/survey_work/survey_*auto* "$keep"/ 2>/dev/null || true
+          commit() {
+            git add tools/survey_work tools/SURVEY_COVERAGE.md data/survey_review.json data/overrides.json data/wells.js index.html
+            git diff --cached --quiet || git commit -qm "Survey reconciliation $(date -u +%F)"
+          }
+          commit
+          for i in 1 2 3 4 5; do
+            git push -q origin HEAD:main && exit 0
+            sleep 15; git fetch -q origin main; git reset -q --hard origin/main      # someone else pushed: apply again on top
+            cp "$keep"/survey_*auto* tools/survey_work/
+            python3 tools/survey_job.py --apply-only; python3 tools/survey_coverage.py; commit
+          done
+          exit 1
+      - name: Open an issue if the state blocked or the run failed
+        if: failure() || steps.read.outputs.code == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Survey reconciliation stopped early"
+          n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')
+          body="Stopped on $(date -u +%F) (state site blocking, or an error). Run log: $RUN_URL"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
