@@ -139,10 +139,14 @@ def apply():
 
 
 def site_up(sp, tmp):
-    page = sp.curl(sp.RM.format(k=sp.CONTROL), tmp, binary=False) or ""
-    if "whatupDir" not in page:
+    for attempt in range(3):          # the state sometimes answers one request with junk
+        if attempt:
+            time.sleep(60)
+        page = sp.curl(sp.RM.format(k=sp.CONTROL), tmp, binary=False) or ""
+        if "whatupDir" in page:
+            return True
         log("control page answer: " + repr(" ".join(re.sub(r"<[^>]+>", " ", page).split())[:300]) + f" ({len(page)} bytes)")
-    return "whatupDir" in page
+    return False
 
 
 def read(n):
