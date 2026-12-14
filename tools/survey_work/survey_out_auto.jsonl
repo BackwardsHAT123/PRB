@@ -1,1 +1,11 @@
 {"api": "49-005-79201", "name": "Bridle Bit Fed 1-19-18PH", "when": "2026-12-14", "status": "none"}
+{"api": "49-005-79200", "name": "Bridle Bit Fed 2-19-18PH", "when": "2026-12-14", "status": "none"}
+{"api": "49-005-79199", "name": "Bridle Bit Fed 3-19-18PH", "when": "2026-12-14", "status": "none"}
+{"api": "49-005-78341", "name": "JUPITER 3130-18H", "when": "2026-12-14", "status": "none"}
+{"api": "49-005-62351", "name": "DILTS FED 08-054271-4XPH", "when": "2026-12-14", "status": "unreadable"}
+{"api": "49-005-62065", "name": "CROSSBOW 67-0629H", "when": "2026-12-14", "miss_m": 962.6, "ref": "mag+", "disp_ft": 10613, "stations": 18, "last_md": 20129.0, "max_gap": 9766, "src": "ocr:whatupDir:17605:21p", "tried": 2, "warp": false, "status": "rejected"}
+{"api": "49-005-78182", "name": "ATLAS FED 4271-32-8-14 TH", "when": "2026-12-14", "status": "none"}
+{"api": "49-005-78456", "name": "Custer Fed 4271-5-29-3W NBH", "when": "2026-12-14", "status": "unreadable"}
+{"api": "49-005-61611", "name": "CROSSBOW 012-06H", "when": "2026-12-14", "miss_m": 115.7, "ref": "grid", "disp_ft": 4991, "stations": 32, "last_md": 13905.0, "max_gap": 1707, "src": "ocr:whatupDir:15117:9p", "tried": 1, "warp": true, "status": "ok", "path": [[-105.42395, 43.55076], [-105.40509, 43.55133]]}
+{"api": "49-005-78448", "name": "LIZZY FED 4271-33-21-1 PH", "when": "2026-12-14", "status": "none"}
+{"api": "49-005-65339", "name": "JIBILIAN FED 14-28 28-21 T1H", "when": "2026-12-14", "status": "unreadable"}
