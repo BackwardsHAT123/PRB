@@ -1,4 +1,4 @@
-# PRB survey coverage (generated 2026-12-14 by tools/survey_coverage.py)
+# PRB survey coverage (generated 2026-12-13 by tools/survey_coverage.py)
 
 3866 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
 
@@ -6,11 +6,11 @@
 
 | Source | Wells | Share |
 |---|---|---|
-| survey | 1931 | 50% |
+| survey | 1951 | 50% |
 | cert form | 215 | 6% |
 | design/plat | 49 | 1% |
 | state track | 714 | 18% |
-| straight | 957 | 25% |
+| straight | 937 | 24% |
 
 ## ?
 
@@ -25,7 +25,7 @@
 | EOG | 278 | 121 | 2 | 31 | 49 | 481 | 58% |
 | Anschutz | 22 | 83 | 10 | 46 | 8 | 169 | 13% |
 | Ballard Petroleum | 119 | 1 | 9 | 14 | 20 | 163 | 73% |
-| Devon | 86 | 0 | 0 | 9 | 58 | 153 | 56% |
+| Devon | 87 | 0 | 0 | 9 | 57 | 153 | 57% |
 | EMEP II | 84 | 0 | 0 | 21 | 16 | 121 | 69% |
 | Peak Powder River | 84 | 2 | 0 | 0 | 28 | 114 | 74% |
 | Citation | 11 | 0 | 0 | 0 | 68 | 79 | 14% |
@@ -56,16 +56,16 @@
 
 | Operator | survey | cert form | design/plat | state track | straight | total | % surveyed |
 |---|---|---|---|---|---|---|---|
-| Continental | 423 | 0 | 0 | 79 | 211 | 713 | 59% |
+| Continental | 424 | 0 | 0 | 79 | 210 | 713 | 59% |
 | Devon | 187 | 0 | 0 | 69 | 105 | 361 | 52% |
-| Anschutz | 157 | 0 | 5 | 33 | 60 | 255 | 62% |
-| Oxy | 88 | 0 | 0 | 78 | 71 | 237 | 37% |
-| EOG | 115 | 0 | 0 | 23 | 55 | 193 | 60% |
-| WRC Energy | 41 | 0 | 0 | 69 | 28 | 138 | 30% |
-| 1876 Resources | 19 | 0 | 0 | 95 | 20 | 134 | 14% |
-| Sage Butte | 58 | 0 | 0 | 9 | 32 | 99 | 59% |
-| Rockies Resources | 4 | 0 | 0 | 6 | 14 | 24 | 17% |
-| Chesapeake | 0 | 0 | 0 | 0 | 14 | 14 | 0% |
+| Anschutz | 159 | 0 | 5 | 33 | 58 | 255 | 62% |
+| Oxy | 93 | 0 | 0 | 78 | 66 | 237 | 39% |
+| EOG | 117 | 0 | 0 | 23 | 53 | 193 | 61% |
+| WRC Energy | 42 | 0 | 0 | 69 | 27 | 138 | 30% |
+| 1876 Resources | 22 | 0 | 0 | 95 | 17 | 134 | 16% |
+| Sage Butte | 59 | 0 | 0 | 9 | 31 | 99 | 60% |
+| Rockies Resources | 5 | 0 | 0 | 6 | 13 | 24 | 21% |
+| Chesapeake | 1 | 0 | 0 | 0 | 13 | 14 | 7% |
 | Finley Resources | 0 | 0 | 0 | 10 | 2 | 12 | 0% |
 | Matrix | 6 | 0 | 0 | 0 | 3 | 9 | 67% |
 | Peak Powder River | 1 | 0 | 0 | 6 | 0 | 7 | 14% |
@@ -73,14 +73,14 @@
 | MDS Energy | 3 | 0 | 0 | 0 | 2 | 5 | 60% |
 | T K Resources | 2 | 0 | 0 | 0 | 2 | 4 | 50% |
 | Phoenix | 0 | 0 | 0 | 4 | 0 | 4 | 0% |
-| Southwestern | 0 | 0 | 0 | 0 | 2 | 2 | 0% |
+| Southwestern | 1 | 0 | 0 | 0 | 1 | 2 | 50% |
 | Cenergy | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
 | Helis Oil & Gas Estate | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
 | Slawson Exploration | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
 | Samson Resources | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
 | LOIL | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
 | Renos Land & Minerals | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
-| Acme | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
+| Acme | 1 | 0 | 0 | 0 | 0 | 1 | 100% |
 | Titan | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
 | Prima Exploration | 1 | 0 | 0 | 0 | 0 | 1 | 100% |
 

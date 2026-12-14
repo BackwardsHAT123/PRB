@@ -2,11 +2,13 @@
 """Recurring survey reconciliation (GitHub Action .github/workflows/survey-chunk.yml).
 
 Each run takes the next few straight-line wells, nearest T42N R72W first, reads their filed surveys at 3.2x
-scan resolution and applies only EXACT results. Everything else is held with a reason.
+scan resolution, applies exact results, and draws SHIFTED paths (fx 9) where they pass the limits Tom approved in
+earlier batches (Tom, Dec 13 2026: automatically). Everything else is held with a reason.
 
     python3 tools/survey_job.py [N]          read the next N wells (default 50), then apply
     python3 tools/survey_job.py --list [N]   show the next N wells and the queue size (no site requests)
-    python3 tools/survey_job.py --apply-only re-apply recorded exact results to the current map
+    python3 tools/survey_job.py --apply-only apply recorded results and stored survey readings (no site requests)
+    python3 tools/survey_job.py --apply-only --dry   say what that would draw, change nothing
 
 Progress is tools/survey_work/survey_out_auto.jsonl: a well with a result there is not read again, except that
 "none" (no survey on file) is checked again after 90 days.
@@ -27,6 +29,8 @@ SCALE = 3.2
 BUDGET_S = 100 * 60        # stop starting new wells after this
 WELL_S = 900               # give up on one well after this
 FINAL = ("ok", "rejected", "none", "unreadable")
+# Left straight on purpose: Tom checked the first two (Nov 7 2026); the third has a garbage survey (Nov 9 2026).
+LEAVE = {"49-005-62084", "49-005-61894", "49-005-77723"}
 
 
 def log(m):
@@ -86,15 +90,11 @@ def meters(a, b):
     return math.hypot((a[0] - b[0]) * 111195 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 111195)
 
 
-def hold_reason(w, r, st):
-    """None if the result is exact and safe to draw, otherwise why it is held."""
-    if r.get("warp"):
-        return "shifted to reach the bottom hole"
-    if not st:
-        return "no stations kept"
-    if any(b[0] - a[0] > 1200 and max(a[1], b[1]) > 15 for a, b in zip(st, st[1:])):
-        return "gap in the survey in the curve or lateral"
-    p = r["path"]
+def gap(st):
+    return any(b[0] - a[0] > 1200 and max(a[1], b[1]) > 15 for a, b in zip(st, st[1:]))
+
+
+def path_problem(w, p):
     if len(p) < 3:
         return "agrees with the straight line"
     if meters(p[0], w["shl"]) > 2:
@@ -107,34 +107,99 @@ def hold_reason(w, r, st):
     return None
 
 
-def apply():
-    stations = {}
+def stored_stations():
+    """api -> every station list ever read for it (all survey_stations*.jsonl)."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(WORK, "survey_stations*.jsonl"))):
+        for line in open(f):
+            x = json.loads(line)
+            if x.get("st"):
+                out.setdefault(x["api"], []).append(x["st"])
+    return out
+
+
+def shifted(w, lists):
+    """(path, metres shifted) if a stored survey can be moved onto the header bottom hole within limits, else
+    (None, why). (None, None) means there is nothing to shift."""
+    import survey_pipeline as sp
+    tries = [(ev, st) for st in lists for ev in [sp.evaluate(st, w)] if ev]
+    if not tries:
+        return None, None
+    ev, st = min(tries, key=lambda t: t[0]["miss_m"])
+    miss, pts = ev["miss_m"], ev["pts"]
+    if not ev["warp"]:
+        if miss <= max(60.0, 0.02 * ev["disp_ft"] * sp.FT):
+            return None, None                                  # an exact read, not a shift
+        # a larger miss: only where the survey runs into the lateral and lies along the header's line
+        k = math.cos(math.radians(w["shl"][1]))
+        xy = lambda p: ((p[0] - w["shl"][0]) * 111195 * k, (p[1] - w["shl"][1]) * 111195)
+        (ex, ey), (bx, by) = xy(pts[-1]), xy(w["bhl"])
+        straight_m = math.hypot(bx, by) or 1
+        if miss >= 1000:
+            return None, f"survey ends {miss:.0f} m from the bottom hole"
+        if st[-1][1] < 80:
+            return None, "survey stops before the lateral"
+        if abs(ex * by - ey * bx) / straight_m >= 200:
+            return None, "survey runs off to the side of the bottom hole"
+        if not 0.75 <= math.hypot(ex, ey) / straight_m <= 1.25:
+            return None, "survey length does not match the bottom hole"
+        along = [0.0]
+        for a, b in zip(pts, pts[1:]):
+            along.append(along[-1] + meters(a, b))
+        dx, dy = w["bhl"][0] - pts[-1][0], w["bhl"][1] - pts[-1][1]
+        pts = [[x + dx * t / (along[-1] or 1), y + dy * t / (along[-1] or 1)] for (x, y), t in zip(pts, along)]
+    if gap(st):
+        return None, "gap in the survey in the curve or lateral"
+    path = sp.decimate([list(w["shl"])] + pts[1:])
+    why = path_problem(w, path)
+    return (None, why) if why else (path, round(miss))
+
+
+def apply(dry=False):
+    mine = {}
     if os.path.exists(STATIONS):
         for line in open(STATIONS):
             x = json.loads(line)
-            stations[x["api"]] = x.get("st")
+            mine[x["api"]] = x.get("st")
+    stored = stored_stations()
     s, i, j, wells = load_map()
     res = results(OUT)
     ov = json.load(open(OVERRIDES))
     done, held = [], {}
     for w in wells:
-        r = res.get(w["a"])
-        if not r or r["status"] != "ok" or not straight(w) or w["a"] in ov:
+        a = w["a"]
+        if not straight(w) or a in ov or a in LEAVE:
             continue
-        why = hold_reason(w, r, stations.get(w["a"]))
-        if why:
-            held[w["a"]] = why
+        r = res.get(a)
+        entry = why = None
+        if r and r["status"] == "ok" and not r.get("warp"):          # exact read from this job
+            st = mine.get(a)
+            why = ("no stations kept" if not st else "gap in the survey in the curve or lateral" if gap(st)
+                   else path_problem(w, r["path"]))
+            if not why:
+                entry = {"ln": r["path"], "fx": 8}
+        if not entry and a in stored:
+            path, info = shifted(w, stored[a])
+            if path:
+                entry = {"ln": path, "fx": 9, "note": f"the survey as filed ended {info} m from the header bottom hole"}
+            else:
+                why = why or info
+        if not entry:
+            if why and r:
+                held[a] = why
             continue
-        w["ln"], w["fx"], w["surv"] = r["path"], 8, True
-        ov[w["a"]] = {"ln": r["path"], "fx": 8}
+        w.update(entry, surv=True)
+        ov[a] = entry
         done.append(w)
+    for w in done:
+        log(f"{'would apply' if dry else 'applied'} {w['a']} {w['n']} ({w['sec']})" + (f" SHIFTED: {w['note']}" if w["fx"] == 9 else ""))
+    log(f"{len(done)} paths ({sum(w['fx'] == 9 for w in done)} shifted); {len(held)} read-but-held wells")
+    if dry:
+        return done
     if done:
         json.dump(ov, open(OVERRIDES, "w"), indent=1)
         wellsio.write_index(INDEX, s[:i] + json.dumps(wells, separators=(",", ":")) + s[j:])
     json.dump(held, open(os.path.join(WORK, "survey_held_auto.json"), "w"), indent=1, sort_keys=True)
-    for w in done:
-        log(f"applied {w['a']} {w['n']} ({w['sec']})")
-    log(f"applied {len(done)} paths; {len(held)} read-but-held wells listed in survey_held_auto.json")
     return done
 
 
@@ -209,7 +274,7 @@ def main():
         print(len(q), "wells in the queue")
         return
     if "--apply-only" in sys.argv:
-        apply()
+        apply(dry="--dry" in sys.argv)
         return
     ok = read(n)
     apply()
