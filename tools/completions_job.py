@@ -8,8 +8,8 @@ Order: completed this year or last first (newest first), then outward from T42N 
     python3 tools/completions_job.py [N]        do the next N wells (default 20)
     python3 tools/completions_job.py --list [N] show the next N wells and the queue size (no site requests)
 
-Progress is tools/completions/completions_auto.json. A well with nothing filed ("none"), or with totals but no
-Form 3 document yet ("partial"), is tried again after 90 days.
+Progress is tools/completions/completions_auto.json. A well with nothing filed ("none"), or without sand totals
+or a readable Form 3 yet ("partial", shown on the page), is tried again after 90 days.
 """
 import csv, datetime, glob, importlib.util, json, math, os, re, shutil, subprocess, sys, tempfile, time
 
@@ -131,7 +131,7 @@ def site_up(tmp):
 
 
 def fetch(rec, work):
-    """Treatments page, Completion (Form 3) page and its PDFs into work/wells/<api>/. Returns the number of documents."""
+    """Treatments page, Completion (Form 3) page and its PDFs into work/wells/<api>/. Returns the number of PDFs got."""
     a = rec["api"]
     n = str(int(a.split("-")[1])) + a.split("-")[2]
     d = os.path.join(work, "wells", a)
@@ -145,7 +145,7 @@ def fetch(rec, work):
         if get(BASE + f"whatups/whatupcomps.cfm?nautonum={nn}", pdf) and open(pdf, "rb").read(4) != b"%PDF":
             os.remove(pdf)                      # the state's error page: that filing is not available
     open(os.path.join(d, "done"), "w").write("ok")
-    return len(docs)
+    return len(glob.glob(os.path.join(d, "f3_*.pdf")))
 
 
 def run(work, script, *args, timeout=1500):
@@ -229,24 +229,50 @@ def add(w, stages, src):
         csv.writer(f).writerows(keep)
 
 
+def sync_csv(added, oiled):
+    """Well-level CSV: replace only the rows of wells just read, and only the oil columns where oil changed. (Rebuilding
+    the whole file would reorder it and drop values corrected in the CSV alone.)"""
+    with tempfile.TemporaryDirectory() as t:
+        new = os.path.join(t, "w.csv")
+        subprocess.run([sys.executable, os.path.join(TOOLS, "make_csv.py"), PAGE, new, os.devnull], check=True)
+        new = list(csv.reader(open(new, newline="")))
+    rows = list(csv.reader(open(CSV_WELLS, newline="")))
+    head = rows[0]
+    key, oil = head.index("api"), [head.index("oil_first_12m_bbl"), head.index("oil_first_12m_bbl_per_1000ft")]
+    fresh = {r[key]: r for r in new[1:]}
+    have = {r[key]: r for r in rows[1:]}
+    for a in (x.replace("-", "") for x in added):
+        if a in have:
+            have[a][:] = fresh[a]
+        else:
+            rows.append(fresh[a])
+    for a in (x.replace("-", "") for x in oiled):
+        if a in have and a in fresh:
+            for i in oil:
+                have[a][i] = fresh[a][i]
+    with open(CSV_WELLS, "w", newline="") as f:
+        csv.writer(f).writerows(rows)
+
+
 def refresh_oil():
     """First-12-month oil on the page follows the dashboard table as production comes in (no state requests)."""
     dash = {x["api"]: x for x in load_json(os.path.join(R, "dashboard", "data", "wells.json"), [])}
     s, m, D = read_page()
-    n = 0
+    changed = []
     for w in D["wells"]:
         o12 = dash.get(w["api"], {}).get("o12")
         if o12 and o12 != w.get("o12"):
             w["o12"] = o12
             if w.get("len"):
                 w["oil1k"] = round(o12 / w["len"] * 1000)
-            n += 1
-    if n:
+            changed.append(w["api"])
+    if changed:
         write_page(s, m, D)
-    log(f"first-12-month oil updated for {n} wells on the page")
+    log(f"first-12-month oil updated for {len(changed)} wells on the page")
+    return changed
 
 
-def process(n):
+def process(n, added):
     todo = queue()
     log(f"{len(todo)} wells in the queue; doing up to {n}")
     if not todo:
@@ -269,7 +295,8 @@ def process(n):
             w, stages, src = read_well(rec, work)
             if w.get("sand") or w.get("fluid_bbl") or w.get("stages"):
                 add(tidy(w), stages, src)
-                status = "added" if docs else "partial"
+                added.append(a)
+                status = "added" if docs and w.get("sand") else "partial"
             else:
                 status = "none"
             state[a] = {"when": today, "status": status, "docs": docs, "stage_rows": len(stages)}
@@ -296,9 +323,9 @@ def main():
             print(r["api"], r["name"], r["op"], r["twp"], r["yr"])
         print(len(q), "wells in the queue")
         return
-    ok = process(n)
-    refresh_oil()
-    subprocess.run([sys.executable, os.path.join(TOOLS, "make_csv.py"), PAGE, CSV_WELLS, os.devnull], check=True)
+    added = []
+    ok = process(n, added)
+    sync_csv(added, refresh_oil())
     log(f"{len(queue())} wells left in the queue; {len(read_page()[2]['wells'])} on the page")
     sys.exit(0 if ok else 2)
 
