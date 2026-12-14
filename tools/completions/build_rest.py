@@ -1,7 +1,7 @@
 """build_rest.py operator -> rest_<op>.json: dashboard well records (grp 'more') + stage rows for every fetched well of that operator."""
 import json,os,re,sys,statistics as st
 op=sys.argv[1]; slug=op.replace(" ","_")+os.environ.get("TAG","")
-os.system(f"python3 extract_b.py '{op}' >/dev/null && python3 merge.py '{op}' >/dev/null")
+os.system(f"python3 extract_b2.py '{op}' >/dev/null && python3 merge.py '{op}' >/dev/null")
 ex={x['api']:x for x in json.load(open(f'extract_{slug}.json'))}
 sf=json.load(open(f'stage_{slug}.json')); base={w['api']:w for w in json.load(open(os.environ.get('LIST','nio_rest.json')))}
 def tret(path):
@@ -24,8 +24,11 @@ for a,e in ex.items():
     if os.path.exists(cff) and os.path.getsize(cff)>5 and not (rate or press or isip):
         cfl=[x for x in json.load(open(cff)) if x]
         if cfl: cfv=cfl[0]; src='Calfrac job summary'
+    ft_=f'eogtot_{a}.json'      # EOG completion table too blurry to read by stage: its TOTALS row (matched to Form 3) gives the well-level rate and pressure
+    if os.path.exists(ft_) and os.path.getsize(ft_)>5 and not (rate or press or isip) and not cfv:
+        et=json.load(open(ft_)); cfv=dict(rate=et.get('rate'),press=et.get('press')); src='EOG completion report totals row'
     ven=''
-    if src and not src.startswith('EOG'): ven=("Calfrac" if src.startswith("Calfrac") else "Liberty" if src.startswith("Liberty") else "Halliburton" if src.startswith("Halli") else "Element Technical Services (frac report)" if src.startswith("Element") else "FTS International")
+    if src and not src.startswith('EOG'): ven=("Halliburton and Schlumberger" if src.startswith("Halliburton stage summary (early") else "Operator-compiled frac summary" if src.startswith("Operator") else "Schlumberger" if src.startswith("Schlumberger") else "Calfrac" if src.startswith("Calfrac") else "BJ Services" if src.startswith("BJ") else "Liberty" if src.startswith("Liberty") else "Halliburton" if src.startswith("Halli") else "Element Technical Services (frac report)" if src.startswith("Element") else "FTS International")
     else:
         nm=b['name'].lower()
         vl=[v for v in e['vendor_p1']+e['vendor_any'] if not (v=='NINE Energy' and 'nine' in nm) and not (v=='Select Energy' and 'select' in nm)]
@@ -44,7 +47,7 @@ for a,e in ex.items():
     if not stages and len(st_rows)>=8: stages=len(st_rows)      # no stage count in the Form 3 text: use the number of rows the stage table gave
     w=dict(api=a,name=b['name'],op=b['op'],cty=b['cty'],yr=b['yr'],len=b['len'],o12=b['o12'],stages=stages,sand=e['proppant_lb'] or None,fluid_bbl=e['fluid_bbl'] or None,sizes=mesh,vendor=ven,ftype=ft,
         rate=cfv.get('rate') if cfv else round(st.mean(rate),1) if rate else None,press=cfv.get('press') if cfv else round(st.mean(press)) if press else None,fg=cfv.get('fg') if cfv else round(st.mean(fg),2) if fg else None,isip=cfv.get('isip') if cfv else round(st.mean(isip)) if isip else None,
-        basis='job summary' if cfv else f'mean of per-stage values ({src}, OCR-parsed)' if (rate or press or isip) else '',has_stage=a in sf['stages'],eff=eff,
+        basis=('EOG completion report totals row (OCR, matched to Form 3)' if src=='EOG completion report totals row' else 'job summary') if cfv else f'mean of per-stage values ({src}, OCR-parsed)' if (rate or press or isip) else '',has_stage=a in sf['stages'],eff=eff,
         slen=round(eff/stages) if eff and stages else None,slen_src='calc' if eff and stages else '',oil1k=round(b['o12']/b['len']*1000) if b.get('o12') and b.get('len') else None,twp=b['twp'],fm=b['fm'],grp='more')
     wells.append(w)
 json.dump(dict(wells=wells,stages=sf['stages'],src=sf['src']),open(f'rest_{slug}.json','w'),separators=(',',':'))
