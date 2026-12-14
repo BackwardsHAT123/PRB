@@ -140,6 +140,8 @@ def apply():
 
 def site_up(sp, tmp):
     page = sp.curl(sp.RM.format(k=sp.CONTROL), tmp, binary=False) or ""
+    if "whatupDir" not in page:
+        log("control page answer: " + repr(" ".join(re.sub(r"<[^>]+>", " ", page).split())[:300]) + f" ({len(page)} bytes)")
     return "whatupDir" in page
 
 
