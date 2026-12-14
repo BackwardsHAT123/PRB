@@ -1,6 +1,6 @@
-# PRB survey coverage (generated 2026-11-09 by tools/survey_coverage.py)
+# PRB survey coverage (generated 2026-12-14 by tools/survey_coverage.py)
 
-3824 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
+3866 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
 
 ## All wells by source
 
@@ -9,8 +9,8 @@
 | survey | 1931 | 50% |
 | cert form | 215 | 6% |
 | design/plat | 49 | 1% |
-| state track | 649 | 17% |
-| straight | 980 | 26% |
+| state track | 714 | 18% |
+| straight | 957 | 25% |
 
 ## ?
 
@@ -22,11 +22,11 @@
 
 | Operator | survey | cert form | design/plat | state track | straight | total | % surveyed |
 |---|---|---|---|---|---|---|---|
-| EOG | 278 | 121 | 2 | 33 | 50 | 484 | 57% |
-| Anschutz | 22 | 83 | 10 | 44 | 8 | 167 | 13% |
+| EOG | 278 | 121 | 2 | 31 | 49 | 481 | 58% |
+| Anschutz | 22 | 83 | 10 | 46 | 8 | 169 | 13% |
 | Ballard Petroleum | 119 | 1 | 9 | 14 | 20 | 163 | 73% |
 | Devon | 86 | 0 | 0 | 9 | 58 | 153 | 56% |
-| EMEP II | 84 | 0 | 0 | 21 | 20 | 125 | 67% |
+| EMEP II | 84 | 0 | 0 | 21 | 16 | 121 | 69% |
 | Peak Powder River | 84 | 2 | 0 | 0 | 28 | 114 | 74% |
 | Citation | 11 | 0 | 0 | 0 | 68 | 79 | 14% |
 | WRC Energy | 6 | 1 | 0 | 15 | 4 | 26 | 23% |
@@ -56,13 +56,13 @@
 
 | Operator | survey | cert form | design/plat | state track | straight | total | % surveyed |
 |---|---|---|---|---|---|---|---|
-| Continental | 423 | 0 | 0 | 73 | 214 | 710 | 60% |
+| Continental | 423 | 0 | 0 | 79 | 211 | 713 | 59% |
 | Devon | 187 | 0 | 0 | 69 | 105 | 361 | 52% |
-| Anschutz | 157 | 0 | 5 | 35 | 60 | 257 | 61% |
-| Oxy | 88 | 0 | 0 | 60 | 81 | 229 | 38% |
-| EOG | 115 | 0 | 0 | 21 | 55 | 191 | 60% |
-| WRC Energy | 41 | 0 | 0 | 57 | 28 | 126 | 33% |
-| 1876 Resources | 19 | 0 | 0 | 67 | 24 | 110 | 17% |
+| Anschutz | 157 | 0 | 5 | 33 | 60 | 255 | 62% |
+| Oxy | 88 | 0 | 0 | 78 | 71 | 237 | 37% |
+| EOG | 115 | 0 | 0 | 23 | 55 | 193 | 60% |
+| WRC Energy | 41 | 0 | 0 | 69 | 28 | 138 | 30% |
+| 1876 Resources | 19 | 0 | 0 | 95 | 20 | 134 | 14% |
 | Sage Butte | 58 | 0 | 0 | 9 | 32 | 99 | 59% |
 | Rockies Resources | 4 | 0 | 0 | 6 | 14 | 24 | 17% |
 | Chesapeake | 0 | 0 | 0 | 0 | 14 | 14 | 0% |
@@ -88,7 +88,7 @@
 
 | Operator | survey | cert form | design/plat | state track | straight | total | % surveyed |
 |---|---|---|---|---|---|---|---|
-| Anschutz | 39 | 0 | 19 | 82 | 21 | 161 | 24% |
+| Anschutz | 39 | 0 | 19 | 83 | 20 | 161 | 24% |
 | EOG | 15 | 0 | 0 | 0 | 4 | 19 | 79% |
 | WRC Energy | 11 | 0 | 0 | 2 | 0 | 13 | 85% |
 | Atx Energy Partners | 8 | 0 | 0 | 0 | 5 | 13 | 62% |
@@ -96,7 +96,7 @@
 | Devon | 4 | 0 | 0 | 0 | 0 | 4 | 100% |
 | Peak Powder River | 4 | 0 | 0 | 0 | 0 | 4 | 100% |
 | Sage Butte | 4 | 0 | 0 | 0 | 0 | 4 | 100% |
-| MDS Energy | 0 | 0 | 0 | 1 | 2 | 3 | 0% |
+| MDS Energy | 0 | 0 | 0 | 2 | 2 | 4 | 0% |
 | Matrix | 1 | 0 | 0 | 0 | 0 | 1 | 100% |
 | Oxy | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
 | Meadow Deep | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
@@ -104,21 +104,20 @@
 | Hat Creek Resources | 1 | 0 | 0 | 0 | 0 | 1 | 100% |
 | Cenergy | 1 | 0 | 0 | 0 | 0 | 1 | 100% |
 | Navigation Powder River | 0 | 0 | 0 | 0 | 1 | 1 | 0% |
-| Three Crown | 0 | 0 | 0 | 1 | 0 | 1 | 0% |
 
 ## Never read (straight line or state track, not permits)
 
-370 wells; largest groups:
+413 wells; largest groups:
 
-* Converse / Continental: 51
-* Converse / Devon: 50
-* Converse / Oxy: 39
+* Converse / Devon: 55
+* Converse / Continental: 52
+* Converse / 1876 Resources: 50
+* Converse / Oxy: 43
 * Johnson / Anschutz: 39
-* Converse / 1876 Resources: 34
-* Converse / Anschutz: 27
-* Converse / WRC Energy: 26
+* Converse / WRC Energy: 31
+* Converse / Anschutz: 30
 * Campbell / Anschutz: 25
-* Campbell / EMEP II: 12
+* Campbell / EMEP II: 20
 * Campbell / Ballard Petroleum: 10
 * Converse / Sage Butte: 10
-* Converse / EOG: 7
+* Campbell / EOG: 7
