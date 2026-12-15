@@ -748,13 +748,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
 #themebtn:hover{background:var(--line)}
 #newbtn{position:absolute;z-index:1000;left:10px;top:130px;width:34px;height:34px;padding:0;border:1px solid var(--bstrong);border-radius:50%;background:var(--panel);color:var(--fg);font:inherit;font-size:11px;font-weight:700;line-height:1;cursor:pointer}
 #newbtn:hover{background:var(--line)}
-#newpop{position:fixed;inset:0;z-index:2000;background:#0006;display:flex;align-items:center;justify-content:center;padding:16px}#newpop[hidden]{display:none}
-#newpop .np{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;width:min(920px,100%);max-height:min(80vh,640px);display:flex;flex-direction:column}
-#newpop .nh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+#newpop{position:absolute;z-index:1050;top:46px;right:0;bottom:0;width:380px;background:var(--panel);color:var(--fg);border-left:1px solid var(--line);box-shadow:-2px 0 10px #0003;display:flex;flex-direction:column}#newpop[hidden]{display:none}
+body.newdock #map{right:380px}
+#newpop .np{display:flex;flex-direction:column;height:100%;min-height:0}
+#newpop .nh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 #newpop .nh button{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}
-#npb{overflow:auto;padding:4px 16px 14px;font-size:13px}#npb h4{margin:14px 0 6px;font-size:13px}
-#npb table{border-collapse:collapse;width:100%}#npb th{position:sticky;top:0;background:var(--panel);text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--bstrong)}
-#npb th,#npb td{padding:5px 10px 5px 0;white-space:nowrap}#npb td{border-bottom:1px solid var(--line)}#npb tr.go{cursor:pointer}#npb tr.go:hover td{background:var(--line)}
+#newpop .nh #npz{font-size:12px;color:var(--accent);margin-left:auto;cursor:pointer}#newpop .nh #npz:hover{text-decoration:underline}
+#npb{overflow:auto;padding:2px 12px 14px;font-size:13px;flex:1}#npb h4{margin:12px 0 4px;font-size:12.5px}
+#npb .nw{padding:7px 4px;border-bottom:1px solid var(--line);line-height:1.35}#npb .nw small{color:var(--muted)}#npb .nw.go{cursor:pointer}#npb .nw.go:hover{background:var(--line)}
+#npb .nw .t{display:flex;justify-content:space-between;gap:8px}#npb .nw .t b{overflow-wrap:anywhere}#npb .nw .t span{white-space:nowrap;color:var(--muted);font-size:12px}
+@media (max-width:700px){#newpop{top:auto;left:0;width:auto;height:45%;border-left:0;border-top:1px solid var(--line)}body.newdock #map{right:0;bottom:45%}}
 #npb .nn{color:var(--muted);padding:10px 0}
 #wsearch{left:56px;top:10px;width:min(300px,calc(100% - 360px))}
 #wsearch input{width:100%;box-sizing:border-box;padding:7px 28px 7px 10px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;font:inherit;box-shadow:0 1px 6px #0003}
@@ -851,7 +854,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 <button type="button" id="pudbtn" title="PUD lanes and sticks" aria-label="PUD lanes and sticks">PUD</button><div id="pudpop" hidden><label>Formation <select id="pudfm"></select></label><div class="row2"><label>Sticks per mile <input type="number" id="pudsp" value="4" min="0.5" step="0.5"></label><label>Setback (ft) <input type="number" id="pudsb" value="330" min="0" step="10"></label></div><div class="qqb"><button type="button" class="pbtn" id="pudgo">Draw lane</button><button type="button" class="pbtn" id="pudn" hidden>Next lane</button><button type="button" class="pbtn" id="pudundo">Undo last</button><button type="button" class="pbtn" id="pudrm" title="Click a lane on the map to remove it">Remove by click</button><button type="button" class="pbtn" id="pudx">Clear all</button><button type="button" class="pbtn" id="pudcsv">Export CSV</button></div><div id="pudm" class="plg" style="color:var(--muted);margin-top:4px">Pick a formation, sticks per mile and setback, then Draw lane. Sticks run along the long side.</div></div>
 <button type="button" id="themebtn"></button>
 <button type="button" id="newbtn" title="Wells added to the map in the latest updates" aria-label="Wells added to the map in the latest updates">New</button>
-<div id="newpop" hidden role="dialog" aria-modal="true" aria-label="New wells"><div class="np"><div class="nh"><b id="npt">Wells added to the map</b><button type="button" id="npx" aria-label="Close">&times;</button></div><div id="npb"></div></div></div>
+<div id="newpop" hidden role="dialog" aria-modal="true" aria-label="New wells"><div class="np"><div class="nh"><b id="npt">New wells</b><span id="npz" title="Centre the map on these wells again">Zoom to all</span><button type="button" id="npx" aria-label="Close">&times;</button></div><div id="npb"></div></div></div>
 <div id="wsearch"><input id="wq" type="search" placeholder="Find a well: part of a name or API" autocomplete="off" aria-label="Find a well by part of its name or API number"><button type="button" id="wsx" aria-label="Clear search" hidden>&times;</button><div id="wres" hidden role="listbox"></div></div>
 <div id="legbox"><div id="leg"></div></div>
 <details id="panel" open><summary>PRB WY horizontals<br><small>API ≥ 49-005-35840 (Campbell), 49-009-28220 (Converse), 49-019-29600 (Johnson) · WOGCC data</small></summary>
@@ -1007,18 +1010,29 @@ if(op.value&&d.oc!=op.value||st.sel.length&&!st.sel.includes(d.sg)||ct.value&&d.
 const ll=(d.ln&&d.ln.length>1?d.ln:[d.shl]).map(x=>[x[1],x[0]]);map.fitBounds(L.latLngBounds(ll),{padding:[70,70],maxZoom:14});
 L.popup({autoPan:true}).setLatLng([d.shl[1],d.shl[0]]).setContent(pop(d)).openOn(map)}
 goWell();addEventListener('hashchange',goWell);
-/* ---- new wells report: wells added to / dropped from the map, from data/new_wells.json (written by update.py) ---- */
-(function(){L.DomEvent.disableClickPropagation(newbtn);let data=null;
+/* ---- new wells report (docked on the right, 2026-12-15): wells added to / dropped from the map, from data/new_wells.json (written by update.py).
+   Opening it shrinks the map to the left of the list, centres the map on the new wells and rings them until the map is clicked ---- */
+(function(){L.DomEvent.disableClickPropagation(newbtn);L.DomEvent.disableClickPropagation(newpop);L.DomEvent.disableScrollPropagation(newpop);let data=null,ids=[];
+const hlg=window.NEWHL=L.layerGroup().addTo(map),HC='#ff2d95';
 const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fd=d=>{const t=new Date(d+'T12:00:00');return isNaN(t)?d:t.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
-function tbl(rows,go){return '<table><thead><tr><th>Added</th><th>Well</th><th>Operator</th><th>Status</th><th>Formation</th><th>County</th><th>Sec-Twn-Rng</th></tr></thead><tbody>'+rows.map(r=>`<tr${go?` class="go" data-a="${esc(r.a)}" title="Show on the map"`:''}><td>${fd(r.d)}</td><td>${esc(r.n)}<br><small style="color:var(--muted)">${esc(r.a)}</small></td><td>${esc(r.o)}</td><td>${esc(r.s)}</td><td>${esc(r.r||r.f)}</td><td>${esc(r.cty)}</td><td>${esc(r.sec)}</td></tr>`).join('')+'</tbody></table>'}
+function rowsHtml(rows,go){return rows.map(r=>`<div class="nw${go?' go':''}"${go?` data-a="${esc(r.a)}" title="Show on the map"`:''}><div class="t"><b>${esc(r.n)}</b><span>${fd(r.d)}</span></div><small>${esc(r.a)} · ${esc(r.o)}</small><br><small>${esc(r.s)} · ${esc(r.r||r.f)} · ${esc(r.cty)} · ${esc(r.sec)}</small></div>`).join('')}
+function clearHl(){hlg.clearLayers()}
+function ring(){clearHl();const b=[];ids.forEach(a=>{const d=D.find(x=>x.a==a);if(!d)return;
+if(d.ln&&d.ln.length>1){const ll=d.ln.map(x=>[x[1],x[0]]);L.polyline(ll,{color:HC,weight:8,opacity:.45,interactive:false}).addTo(hlg);ll.forEach(q=>b.push(q))}
+L.circleMarker([d.shl[1],d.shl[0]],{radius:11,color:HC,weight:3,fillColor:HC,fillOpacity:.18,interactive:false}).addTo(hlg);b.push([d.shl[1],d.shl[0]])});return b}
+function zoomAll(){const b=ring();if(b.length)map.fitBounds(L.latLngBounds(b),{padding:[50,50],maxZoom:13})}
 function draw(){const cut=Date.now()-45*864e5,L_=(data&&data.log||[]).filter(r=>new Date(r.d+'T12:00:00')>=cut).sort((a,b)=>b.d.localeCompare(a.d)||a.n.localeCompare(b.n));
-const ad=L_.filter(r=>r.t=='add'),rm=L_.filter(r=>r.t=='rem'),on=new Set(D.map(w=>w.a));
-npb.innerHTML=(ad.length?`<h4>Added to the map (${ad.length}), last 45 days</h4>`+tbl(ad,true):'<div class="nn">No wells were added in the last 45 days.</div>')+(rm.length?`<h4>Dropped from the map (${rm.length}): cancelled, withdrawn or no longer in the state layer</h4>`+tbl(rm,false).replace('<th>Added</th>','<th>Dropped</th>'):'');
-npb.querySelectorAll('tr.go').forEach(tr=>tr.onclick=()=>{const a=tr.dataset.a;if(!on.has(a))return;newpop.hidden=true;if(location.hash=='#'+a)goWell();else location.hash=a})}
-newbtn.onclick=()=>{newpop.hidden=false;npb.innerHTML='<div class="nn">Loading...</div>';fetch('data/new_wells.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{data=j;draw()}).catch(()=>{npb.innerHTML='<div class="nn">The new wells list could not be loaded.</div>'})};
-npx.onclick=()=>{newpop.hidden=true};newpop.onclick=e=>{if(e.target===newpop)newpop.hidden=true};
-document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!newpop.hidden)newpop.hidden=true})})();
+const ad=L_.filter(r=>r.t=='add'),rm=L_.filter(r=>r.t=='rem'),on=new Set(D.map(w=>w.a));ids=[...new Set(ad.map(r=>r.a).filter(a=>on.has(a)))];
+npt.textContent='New wells ('+ad.length+')';
+npb.innerHTML=(ad.length?`<h4>Added to the map, last 45 days</h4>`+rowsHtml(ad,true):'<div class="nn">No wells were added in the last 45 days.</div>')+(rm.length?`<h4>Dropped from the map (${rm.length}): cancelled, withdrawn or no longer in the state layer</h4>`+rowsHtml(rm,false):'');
+npb.querySelectorAll('.nw.go').forEach(el=>el.onclick=()=>{const a=el.dataset.a;if(!on.has(a))return;if(location.hash=='#'+a)goWell();else location.hash=a});
+zoomAll()}
+function dock(v){newpop.hidden=!v;document.body.classList.toggle('newdock',v);map.invalidateSize();if(!v)clearHl()}
+newbtn.onclick=()=>{dock(true);npb.innerHTML='<div class="nn">Loading...</div>';fetch('data/new_wells.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{data=j;draw()}).catch(()=>{npb.innerHTML='<div class="nn">The new wells list could not be loaded.</div>'})};
+npx.onclick=()=>dock(false);npz.onclick=zoomAll;
+map.on('click',()=>{if(Date.now()-lastPop<150)return;clearHl()});   /* a click on a well opens its popup and keeps the rings; a click on empty map clears them */
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!newpop.hidden)dock(false)})})();
 /* ---- well search: part of a name or API number ---- */
 (function(){const q=wq,res=wres,clr=wsx;let hits=[],cur=-1,VW=[],vwAsked=false;
 /* vertical wells (GRID layer) are searchable too: loaded on first use; picking one turns that layer on and opens the well */
