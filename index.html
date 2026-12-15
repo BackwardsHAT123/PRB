@@ -757,6 +757,10 @@ body.newdock #map{right:380px}
 #npb{overflow:auto;padding:2px 12px 14px;font-size:13px;flex:1}#npb h4{margin:12px 0 4px;font-size:12.5px}
 #npb .nw{padding:7px 4px;border-bottom:1px solid var(--line);line-height:1.35}#npb .nw small{color:var(--muted)}#npb .nw.go{cursor:pointer}#npb .nw.go:hover{background:var(--line)}
 #npb .nw .t{display:flex;justify-content:space-between;gap:8px}#npb .nw .t b{overflow-wrap:anywhere}#npb .nw .t span{white-space:nowrap;color:var(--muted);font-size:12px}
+#map .nwcall{pointer-events:none}.nwcall .ring{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border:4px solid #ffd400;border-radius:50%;box-shadow:0 0 0 2px #000a,0 0 12px 3px #ffd400;animation:nwp 1s ease-in-out infinite}
+@keyframes nwp{50%{transform:scale(1.35);opacity:.55}}
+.nwcall .b{position:absolute;left:0;bottom:26px;transform:translateX(-50%);max-width:240px;width:max-content;padding:4px 9px;border-radius:6px;background:#ffd400;color:#000;font-weight:700;font-size:12.5px;box-shadow:0 2px 8px #0006;white-space:nowrap}
+.nwcall .b::after{content:'';position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:#ffd400}
 @media (max-width:700px){#newpop{top:auto;left:0;width:auto;height:45%;border-left:0;border-top:1px solid var(--line)}body.newdock #map{right:0;bottom:45%}}
 #npb .nn{color:var(--muted);padding:10px 0}
 #wsearch{left:56px;top:10px;width:min(300px,calc(100% - 360px))}
@@ -1017,6 +1021,11 @@ const hlg=window.NEWHL=L.layerGroup().addTo(map),HC='#ff2d95';
 const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fd=d=>{const t=new Date(d+'T12:00:00');return isNaN(t)?d:t.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
 function rowsHtml(rows,go){return rows.map(r=>`<div class="nw${go?' go':''}"${go?` data-a="${esc(r.a)}" title="Show on the map"`:''}><div class="t"><b>${esc(r.n)}</b><span>${fd(r.d)}</span></div><small>${esc(r.a)} · ${esc(r.o)}</small><br><small>${esc(r.s)} · ${esc(r.r||r.f)} · ${esc(r.cty)} · ${esc(r.sec)}</small></div>`).join('')}
+const hov=L.layerGroup().addTo(map);
+function unhover(){hov.clearLayers()}
+/* hovering a card in the list marks that well on the map: pulsing yellow ring and a name callout with an arrow pointing at it */
+function hover(a){unhover();const d=D.find(x=>x.a==a);if(!d)return;
+L.marker([d.shl[1],d.shl[0]],{interactive:false,keyboard:false,zIndexOffset:1000,icon:L.divIcon({className:'nwcall',iconSize:[0,0],iconAnchor:[0,0],html:'<div class="ring"></div><div class="b">'+esc(d.n)+'</div>'})}).addTo(hov)}
 function clearHl(){hlg.clearLayers()}
 function ring(){clearHl();const b=[];ids.forEach(a=>{const d=D.find(x=>x.a==a);if(!d)return;
 if(d.ln&&d.ln.length>1){const ll=d.ln.map(x=>[x[1],x[0]]);L.polyline(ll,{color:HC,weight:8,opacity:.45,interactive:false}).addTo(hlg);ll.forEach(q=>b.push(q))}
@@ -1026,9 +1035,10 @@ function draw(){const cut=Date.now()-45*864e5,L_=(data&&data.log||[]).filter(r=>
 const ad=L_.filter(r=>r.t=='add'),rm=L_.filter(r=>r.t=='rem'),on=new Set(D.map(w=>w.a));ids=[...new Set(ad.map(r=>r.a).filter(a=>on.has(a)))];
 npt.textContent='New wells ('+ad.length+')';
 npb.innerHTML=(ad.length?`<h4>Added to the map, last 45 days</h4>`+rowsHtml(ad,true):'<div class="nn">No wells were added in the last 45 days.</div>')+(rm.length?`<h4>Dropped from the map (${rm.length}): cancelled, withdrawn or no longer in the state layer</h4>`+rowsHtml(rm,false):'');
+npb.querySelectorAll('.nw.go').forEach(el=>{el.onmouseenter=()=>hover(el.dataset.a);el.onmouseleave=unhover});npb.onmouseleave=unhover;
 npb.querySelectorAll('.nw.go').forEach(el=>el.onclick=()=>{const a=el.dataset.a;if(!on.has(a))return;if(location.hash=='#'+a)goWell();else location.hash=a});
 zoomAll()}
-function dock(v){newpop.hidden=!v;document.body.classList.toggle('newdock',v);map.invalidateSize();if(!v)clearHl()}
+function dock(v){newpop.hidden=!v;document.body.classList.toggle('newdock',v);map.invalidateSize();if(!v){clearHl();unhover()}}
 newbtn.onclick=()=>{dock(true);npb.innerHTML='<div class="nn">Loading...</div>';fetch('data/new_wells.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{data=j;draw()}).catch(()=>{npb.innerHTML='<div class="nn">The new wells list could not be loaded.</div>'})};
 npx.onclick=()=>dock(false);npz.onclick=zoomAll;
 map.on('click',()=>{if(Date.now()-lastPop<150)return;clearHl()});   /* a click on a well opens its popup and keeps the rings; a click on empty map clears them */
