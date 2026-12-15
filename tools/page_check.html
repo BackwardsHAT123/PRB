@@ -175,6 +175,7 @@ const f=document.getElementById('f');let errs=[];
   ok(hs()>0,'new wells are ringed on the map');
   M.fire('click',{latlng:M.getCenter()});ok(hs()==0,'clicking the map clears the rings');
   d.getElementById('npz').click();ok(hs()>0,'Zoom to all rings them again');
+  {const c=d.querySelector('#npb .nw.go');c.dispatchEvent(new w.MouseEvent('mouseenter'));const k=d.querySelector('.nwcall .b');ok(k&&k.textContent.length>0&&d.querySelectorAll('.nwcall').length==1,'hovering a card puts a callout and ring on its well');c.dispatchEvent(new w.MouseEvent('mouseleave'));ok(!d.querySelector('.nwcall'),'the callout goes when the pointer leaves the card');}
   d.getElementById('npx').click();ok(d.getElementById('newpop').hidden&&!d.body.classList.contains('newdock')&&hs()==0,'closing the list gives the map its full width back');}
  {const d=w.eval("D.find(x=>x.a=='49-005-79668')");ok(d&&d.s=='Producing Oil Well'&&d.sx=='Well Spudded','spudded well with reported production shows as producing (DJS Fed 11-36-12 NH)');ok(/state still lists: Well Spudded/.test(w.eval("pop(D.find(x=>x.a=='49-005-79668'))")),'popup notes the state status');}
  {const d=w.document,q=d.getElementById('wq');q.value='49-009-22266';q.dispatchEvent(new w.Event('input'));for(let i=0;i<25&&!/Vertical well/.test(d.getElementById('wres').textContent);i++)await sleep(200);
