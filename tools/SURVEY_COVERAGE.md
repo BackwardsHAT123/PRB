@@ -6,11 +6,11 @@
 
 | Source | Wells | Share |
 |---|---|---|
-| survey | 1951 | 50% |
+| survey | 1957 | 51% |
 | cert form | 215 | 6% |
 | design/plat | 49 | 1% |
 | state track | 714 | 18% |
-| straight | 937 | 24% |
+| straight | 931 | 24% |
 
 ## ?
 
@@ -31,7 +31,7 @@
 | Citation | 11 | 0 | 0 | 0 | 68 | 79 | 14% |
 | WRC Energy | 6 | 1 | 0 | 15 | 4 | 26 | 23% |
 | Navigation Powder River | 7 | 7 | 0 | 3 | 2 | 19 | 37% |
-| True Oil | 9 | 0 | 0 | 0 | 5 | 14 | 64% |
+| True Oil | 10 | 0 | 0 | 0 | 4 | 14 | 71% |
 | Denbury | 1 | 0 | 0 | 0 | 9 | 10 | 10% |
 | Wave Petroleum | 0 | 0 | 0 | 7 | 0 | 7 | 0% |
 | Rockies Resources | 3 | 0 | 0 | 0 | 4 | 7 | 43% |
@@ -60,7 +60,7 @@
 | Devon | 187 | 0 | 0 | 69 | 105 | 361 | 52% |
 | Anschutz | 159 | 0 | 5 | 33 | 58 | 255 | 62% |
 | Oxy | 93 | 0 | 0 | 78 | 66 | 237 | 39% |
-| EOG | 117 | 0 | 0 | 23 | 53 | 193 | 61% |
+| EOG | 122 | 0 | 0 | 23 | 48 | 193 | 63% |
 | WRC Energy | 42 | 0 | 0 | 69 | 27 | 138 | 30% |
 | 1876 Resources | 22 | 0 | 0 | 95 | 17 | 134 | 16% |
 | Sage Butte | 59 | 0 | 0 | 9 | 31 | 99 | 60% |
