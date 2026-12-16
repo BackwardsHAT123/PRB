@@ -21,7 +21,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font:14px/1.4 var
 @media (prefers-reduced-motion:reduce){.dash-skeleton{animation:none}}
 .site-foot{max-width:1180px;margin:0 auto;padding:8px 0 40px;color:var(--color-fg-muted);font-size:12px;line-height:1.5}
 .site-foot a{color:inherit}
-.cytl{margin:2px 6px 4px 33px}.cytl-top{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--color-fg-muted)}.cytl-top button{font:inherit;cursor:pointer;padding:1px 10px}
+.cytl{position:sticky;bottom:0;z-index:20;margin:0 0 12px;padding:6px 18px 4px 45px}.cytl-top{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--color-fg-muted)}.cytl-top button{font:inherit;cursor:pointer;padding:1px 10px}
 .cytl-bar{position:relative;height:24px}.cytl-track{position:absolute;left:9px;right:9px;top:9px;height:6px;border-radius:3px;background:var(--cds-chart-grid)}.cytl-track i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--accent)}
 .cytl-bar input{position:absolute;left:0;top:0;width:100%;height:24px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
 .cytl-bar input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:18px;height:18px;border-radius:50%;background:var(--color-panel);border:3px solid var(--accent-text);cursor:ew-resize}
@@ -221,11 +221,11 @@ function cyPanel(box,rows,years,ymax,col,title,shapeOf,C){
    .on('pointerleave',hide)
    .on('pointermove',(e,w)=>{show(e,'<b>'+w.name+'</b><br>'+w.op+' · '+w.fm+'<br>'+fv(w.bpf)+' '+M.u+(w.bpf>ymax?' (above the top of the chart)':'')+'<br>'+M.total(w)+' over '+f0(w.len)+' ft<br>Completed '+w.cy+' · '+cyStyle(w))});
   s.append('line').attr('x1',m.l).attr('x2',wd-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','var(--cds-chart-axis)')}
-/* timeline under a chart: the whole year span of its data, with a start and an end handle. A handle left at its end is not stored, so it keeps
+/* one timeline for both by-year charts: the whole year span of their data, with a start and an end handle. A handle left at its end is not stored, so it keeps
    following new data; a narrowed one is remembered in this browser. */
-function cyTimeline(id,after,redraw){const key='prb_cy_years_'+id;let win={from:null,to:null},min=0,max=0;
-  try{const v=JSON.parse(localStorage.getItem(key));if(v)win={from:Number.isInteger(v.from)?v.from:null,to:Number.isInteger(v.to)?v.to:null}}catch(e){}
-  const el=document.createElement('div');el.className='cytl';el.id=id+'tl';
+function cyTimeline(after,redraw){const key='prb_cy_years';let win={from:null,to:null},min=0,max=0;
+  try{const old=['prb_cy_years_cy','prb_cy_years_sd'],v=JSON.parse(localStorage.getItem(key)||localStorage.getItem(old[0])||localStorage.getItem(old[1]));old.forEach(k=>localStorage.removeItem(k));if(v)localStorage.setItem(key,JSON.stringify(v));if(v)win={from:Number.isInteger(v.from)?v.from:null,to:Number.isInteger(v.to)?v.to:null}}catch(e){}
+  const el=document.createElement('div');el.className='cytl card';el.id='cytl';
   el.innerHTML='<div class="cytl-top"><span></span><button type="button" hidden>All years</button></div><div class="cytl-bar"><div class="cytl-track"><i></i></div><input type="range" step="1" aria-label="First completion year shown"><input type="range" step="1" aria-label="Last completion year shown"></div><div class="cytl-yrs"></div>';
   after.insertAdjacentElement('afterend',el);
   const [a,b]=el.querySelectorAll('input'),fill=el.querySelector('i'),txt=el.querySelector('.cytl-top span'),all=el.querySelector('button'),yrs=el.querySelector('.cytl-yrs');
@@ -239,9 +239,9 @@ function cyTimeline(id,after,redraw){const key='prb_cy_years_'+id;let win={from:
   return {set(ex){el.hidden=!ex;if(!ex)return null;if(ex[0]!=min||ex[1]!=max){[min,max]=ex;a.min=b.min=min;a.max=b.max=max;
       const step=Math.ceil((max-min)/(Math.max(el.clientWidth,320)/44))||1;yrs.innerHTML=d3.range(min,max+1,step).map(y=>'<span style="left:calc(9px + (100% - 18px) * '+(max>min?(y-min)/(max-min):0)+')">'+y+'</span>').join('')}
     paint();return range()}}}
-function cyMake(id,C){const $=x=>document.getElementById(id+x),tl=cyTimeline(id,$('c'),()=>chart());
+function cyMake(id,C){const $=x=>document.getElementById(id+x);
   function chart(){const box=$('c'),sel=$('fm'),M=C.m(),fv=d3.format(M.dec);
-  const has=w=>w.cy&&w.len>=1500&&M.ok(w),span=tl.set(d3.extent(ALL.filter(has),w=>w.cy).filter(v=>v!=null).length?d3.extent(ALL.filter(has),w=>w.cy):null);
+  const has=w=>w.cy&&w.len>=1500&&M.ok(w),span=cySpan;
   const all=W.filter(has).map(w=>Object.assign({bpf:M.v(w)},w));
   const fms=d3.rollups(all,a=>a.length,w=>w.fm).sort((a,b)=>b[1]-a[1]),cur=C.fm=='*'||fms.some(f=>f[0]==C.fm)?C.fm:(fms[0]||['*'])[0];
   sel.innerHTML=fms.map(([k,n])=>'<option value="'+k+'">'+k+' ('+n+')</option>').join('')+'<option value="*">All formations shown ('+all.length+')</option>';sel.value=cur;
@@ -261,7 +261,7 @@ function cyMake(id,C){const $=x=>document.getElementById(id+x),tl=cyTimeline(id,
   lg.querySelectorAll('.cyk').forEach(b=>b.onclick=()=>{C.iso=C.iso==b.dataset.k?null:b.dataset.k;chart()});
   const note=$('note'),tb=$('tb');
   if(!rows.length){box.innerHTML='<div class="note">'+M.none+'</div>';note.textContent='';tb.innerHTML='';return}
-  const ex=span[0]>d3.min(ALL,w=>w.cy)||span[1]<d3.max(ALL,w=>w.cy)?span:d3.extent(rows,w=>w.cy),years=d3.range(ex[0],ex[1]+1),sorted=rows.map(w=>w.bpf).sort(d3.ascending),ymax=Math.max(d3.quantile(sorted,.99)*1.15,d3.max(d3.rollups(rows,a=>d3.mean(a,w=>w.bpf),w=>w.cy),r=>r[1])*1.1);
+  const years=d3.range(span[0],span[1]+1),sorted=rows.map(w=>w.bpf).sort(d3.ascending),ymax=Math.max(d3.quantile(sorted,.99)*1.15,d3.max(d3.rollups(rows,a=>d3.mean(a,w=>w.bpf),w=>w.cy),r=>r[1])*1.1);
   const styleOf=w=>CY_ST.find(q=>q[0]==cyStyle(w))[1];
   if(split)CY_ST.forEach(([k,t])=>{const a=rows.filter(w=>cyStyle(w)==k);if(a.length)cyPanel(box,a,years,ymax,col,mark(t,'var(--color-fg-muted)')+k,()=>t,C)});
   else cyPanel(box,rows,years,ymax,col,'',styleOf,C);
@@ -278,8 +278,12 @@ let cyPeriod='12';
 const cyOil=cyMake('cy',{fm:'Niobrara',iso:null,m:()=>CY_OIL[cyPeriod]});
 const cySand=cyMake('sd',{fm:'Niobrara',iso:null,m:()=>({ok:w=>w.ppf&&!w.flag,v:w=>w.ppf,u:'lb/ft',unit:'lb / ft',dec:',.0f',aria:'Average sand per lateral foot',total:w=>f0(w.sand)+' lb of sand',
    need:'sand filed, a completion date and at least 1,500 ft of lateral (suspect state records, flagged in the well table, left out)',none:'No wells with sand filed, a completion date and a lateral length for this selection.'})});
-function cyChart(){cyOil();cySand()}
-document.querySelectorAll('input[name=cyper]').forEach(r=>r.onchange=()=>{cyPeriod=r.value;document.getElementById('cyh').textContent='First '+(r.value=='30'?'30 days':'12 month')+' oil per lateral foot, by completion year';cyOil()});
+/* the two charts share one span of years, so they line up; the timeline stays at the bottom of the window while either chart is on screen */
+const cyCards=['cyc','sdc'].map(i=>document.getElementById(i).closest('.card')),cyWrap=document.createElement('div');cyCards[0].before(cyWrap);cyWrap.append(...cyCards);
+const cyTl=cyTimeline(cyCards[1],()=>cyChart());
+let cySpan=null;
+function cyChart(){const oil=CY_OIL[cyPeriod],ex=d3.extent(ALL.filter(w=>w.cy&&w.len>=1500&&(oil.ok(w)||w.ppf&&!w.flag)),w=>w.cy);cySpan=cyTl.set(ex[0]==null?null:ex);if(cySpan){cyOil();cySand()}}
+document.querySelectorAll('input[name=cyper]').forEach(r=>r.onchange=()=>{cyPeriod=r.value;document.getElementById('cyh').textContent='First '+(r.value=='30'?'30 days':'12 month')+' oil per lateral foot, by completion year';cyChart()});
 
 let YD=[2012,2025];
 function rho(a,b){const n=a.length;const rk=x=>{const o=x.map((v,i)=>[v,i]).sort((p,q)=>p[0]-q[0]),r=[];o.forEach((p,i)=>r[p[1]]=i+1);return r};const A=rk(a),B=rk(b),ma=d3.mean(A),mb=d3.mean(B);return d3.sum(A,(v,i)=>(v-ma)*(B[i]-mb))/Math.sqrt(d3.sum(A,v=>(v-ma)**2)*d3.sum(B,v=>(v-mb)**2))}
