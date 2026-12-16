@@ -388,8 +388,9 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
   const dash='<span><svg width="26" height="10" style="vertical-align:-1px;margin-right:4px" aria-hidden="true"><line x1="0" x2="26" y1="5" y2="5" stroke="var(--color-fg)" stroke-width="2" stroke-dasharray="6 4"/></svg>'+fm+' average, all operators ('+all.length+' wells)</span>';
   if(one)lg.innerHTML=dash+'<span style="color:'+oc+';font-weight:600">&#9473; '+op+' average</span><span><span style="color:'+oc+';opacity:.5">&#9472;</span> each of its wells</span>';
   else{cyLegend(lg,'rd',rdC,inFm,col,'',cyRadar);lg.insertAdjacentHTML('afterbegin',dash)}
-  /* 100% on each leg is the highest single well in this formation, all operators */
-  const max=RD_AX.map(x=>d3.max(all,x.v)),pc=(v,i)=>f0(v/max[i]*100)+'%';
+  /* 100% on each leg: all operators, the highest operator average; one operator, the 98th percentile of its wells */
+  const scale=one?inFm.filter(w=>w.op==op):d3.groups(inFm,w=>w.op).map(g=>avg(g[1]));
+  const max=RD_AX.map((x,i)=>one?d3.quantile(scale.map(x.v).sort(d3.ascending),.98):d3.max(scale,a=>a[i])),pc=(v,i)=>f0(v/max[i]*100)+'%';
   const d=document.createElement('div');d.style.cssText='position:relative;min-width:0';box.appendChild(d);
   const wd=Math.max(d.clientWidth,320),narrow=wd<480,R=Math.max(90,Math.min(250,wd/2-(narrow?62:100))),cx=wd/2,cy0=R+44,h=cy0+R*.81+52;
   const ang=i=>-Math.PI/2+i*2*Math.PI/5,pt=(i,t)=>[cx+Math.cos(ang(i))*R*t,cy0+Math.sin(ang(i))*R*t],path=v=>'M'+v.map((q,i)=>pt(i,Math.max(0,Math.min(1,q/max[i])))).join('L')+'Z';
@@ -419,7 +420,7 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
     g.filter(o=>o.key=='Other').forEach(o=>line(o.m,'var(--cds-chart-axis)',1,dim(o)?.08:.55,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),null,dim(o)?0:.025));
     formation();g.filter(o=>o.key!='Other').sort((a,b)=>b.n-a.n).forEach(o=>line(o.m,col.get(o.k),2.5,dim(o)?.08:1,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),col.get(o.k),dim(o)?0:rdC.iso?.28:.12));
     table=g.sort((a,b)=>b.n-a.n).map(o=>[o.k,o.n,o.m])}
-  $('note').textContent='Each leg runs from 0% at the centre to 100% at the rim, where 100% is the highest single well in the '+fm+' for that measure (all operators, years on the timeline). Only wells with all five figures, a completion date, at least 1,500 ft of lateral and 5 to 150 stages are used, and the same filing errors are left out as above. The dashed average covers every operator in the formation for the years on the timeline. Further out means more, not necessarily better.';
+  $('note').textContent='Each leg runs from 0% at the centre to 100% at the rim. '+(one?'100% is the 98th percentile of '+op+'’s '+fm+' wells for that measure; values past it, the dashed average included, are drawn on the rim.':'100% is the highest '+fm+' operator average for that measure.')+' Only wells with all five figures, a completion date, at least 1,500 ft of lateral and 5 to 150 stages are used, and the same filing errors are left out as above. The dashed average covers every operator in the formation for the years on the timeline. Further out means more, not necessarily better.';
   $('tb').innerHTML='<table><tr><th>'+(one?'Well':'Operator')+'</th><th>Wells</th>'+RD_AX.map(x=>'<th>'+x.n+x.u.replace(' ',', ')+'</th>').join('')+'</tr>'+[[fm+' average',all.length,base],...table].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td>'+r[2].map((v,i)=>'<td>'+RD_AX[i].f(v)+'</td>').join('')+'</tr>').join('')+'</table>'}
 document.getElementById('rdfm').onchange=e=>{rdFm=e.target.value;cyRadar()};document.getElementById('rdop').onchange=e=>{rdOp=e.target.value;cyRadar()};
 /* all the charts share one span of completion years; the timeline stays at the bottom of the window while any of them is on screen */
