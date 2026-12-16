@@ -77,11 +77,11 @@ h1,.px-title{font:700 clamp(24px,3.4vw,30px)/1.15 var(--font-anthropic-sans)!imp
 <span id="ctn" class="ctn"></span><button type="button" id="ctr" class="ctb" hidden>Reset filters</button></div>
 <div class="kpis" id="kpis"></div>
 <div class="card" style="margin-bottom:12px"><h2 id="cyh">First 12 month oil per lateral foot, by completion year</h2>
-<div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12.5px"><span role="radiogroup" aria-label="Oil period"><label><input type="radio" name="cyper" value="12" checked> First 12 months</label> <label style="margin-left:10px"><input type="radio" name="cyper" value="30"> First 30 days</label></span><label>Formation <select id="cyfm"></select></label><label><input type="checkbox" id="cysplit"> Separate chart for each completion style</label></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12.5px"><span role="radiogroup" aria-label="Oil period"><label><input type="radio" name="cyper" value="12" checked> First 12 months</label> <label style="margin-left:10px"><input type="radio" name="cyper" value="30"> First 30 days</label></span><label>Formation <select id="cyfm"></select></label><label><input type="checkbox" id="cysplit"> Separate chart for each completion style</label><label><input type="checkbox" id="cyagg"> One bubble per operator</label></div>
 <div id="cylg" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
 <div id="cyc"></div><p class="note" id="cynote"></p><details><summary style="font-size:12.5px;cursor:pointer">Yearly figures as a table</summary><div class="scroll" id="cytb"></div></details></div>
 <div class="card" style="margin-bottom:12px"><h2>Sand per lateral foot, by completion year</h2>
-<div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12.5px"><label>Formation <select id="sdfm"></select></label><label><input type="checkbox" id="sdsplit"> Separate chart for each completion style</label></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12.5px"><label>Formation <select id="sdfm"></select></label><label><input type="checkbox" id="sdsplit"> Separate chart for each completion style</label><label><input type="checkbox" id="sdagg"> One bubble per operator</label></div>
 <div id="sdlg" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
 <div id="sdc"></div><p class="note" id="sdnote"></p><details><summary style="font-size:12.5px;cursor:pointer">Yearly figures as a table</summary><div class="scroll" id="sdtb"></div></details></div>
 <div class="card" style="margin-bottom:12px"><h2>First 3 months BOE per 1,000 ft vs lateral length</h2>
@@ -199,7 +199,7 @@ function cyColors(){const names=cyNames(),m=new Map();if(names.includes(CY_BAL))
   names.forEach(n=>{const c=CY_PREF[n];if(c&&![...m.values()].includes(c))m.set(n,c)});
   names.forEach(n=>{if(!m.has(n))m.set(n,CY_PAL.find(c=>![...m.values()].includes(c)))});return m}
 const cyHash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return (h%1000)/1000};
-const cyAgg=rows=>d3.groups(rows,w=>w.op).map(([op,a])=>({op,n:a.length,len:d3.mean(a,w=>w.len),bpf:d3.mean(a,w=>w.bpf)}));
+const cyAgg=(rows,byYear)=>d3.groups(rows,w=>byYear?w.op+'|'+w.cy:w.op).map(([k,a])=>({op:a[0].op,cy:a[0].cy,n:a.length,len:d3.mean(a,w=>w.len),bpf:d3.mean(a,w=>w.bpf)}));
 function cyPanel(box,rows,years,ymax,col,title,shapeOf,C){
   const M=C.m(),fv=d3.format(M.dec),cyIso=C.iso;
   const d=document.createElement('div');d.style.cssText='position:relative;min-width:0';box.appendChild(d);
@@ -221,11 +221,17 @@ function cyPanel(box,rows,years,ymax,col,title,shapeOf,C){
     s.append('path').attr('class','cybar').attr('d','M'+x0+','+y(0)+'V'+(top+r)+'Q'+x0+','+top+' '+(x0+r)+','+top+'H'+(x0+bw-r)+'Q'+(x0+bw)+','+top+' '+(x0+bw)+','+(top+r)+'V'+y(0)+'Z')
      .attr('fill','var(--cds-chart-muted)').attr('fill-opacity',a.length<5?.18:.38).on('pointermove',e=>show(e,'<b>'+yr+'</b><br>Average '+fv(mean)+' '+M.u+'<br>Median '+fv(d3.median(a,w=>w.bpf))+' '+M.u+'<br>'+a.length+' wells')).on('pointerleave',hide)});
   const dim=op=>cyIso&&(col.has(op)?op:'Other')!=cyIso;
-  if(C.agg){const g=cyAgg(rows).sort((a,b)=>b.n-a.n),rad=d3.scaleSqrt([0,d3.max(g,o=>o.n)],[0,wd<520?20:30]),R=o=>Math.max(4,rad(o.n));
+  if(C.agg&&!C.scatter){const g=cyAgg(rows,true).sort((a,b)=>col.has(a.op)-col.has(b.op)||b.n-a.n),slots=[...col.keys()],bw=x.bandwidth(),rad=d3.scaleSqrt([0,d3.max(g,o=>o.n)],[0,Math.max(7,Math.min(18,bw*.36))]),
+    px=o=>x(o.cy)+bw*(col.has(o.op)?(slots.indexOf(o.op)+.5)/slots.length*.84+.08:.15+.7*cyHash(o.op));
+    s.selectAll('circle.cybub').data(g).join('circle').attr('class','cybub').attr('cx',px).attr('cy',o=>y(Math.min(o.bpf,ymax))).attr('r',o=>Math.max(4.5,rad(o.n)))
+     .attr('fill',o=>col.get(o.op)||'var(--cds-chart-axis)').attr('fill-opacity',o=>dim(o.op)?.08:col.has(o.op)?.85:.5).attr('stroke','var(--color-panel)').attr('stroke-width',1).attr('stroke-opacity',o=>dim(o.op)?0:1)
+     .on('pointerleave',hide).on('pointermove',(e,o)=>show(e,'<b>'+o.op+'</b><br>'+o.cy+' average '+fv(o.bpf)+' '+M.u+'<br>'+o.n+' well'+(o.n>1?'s':'')));
+    s.append('line').attr('x1',m.l).attr('x2',wd-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','var(--cds-chart-axis)');return}
+  if(C.agg){const g=cyAgg(rows).sort((a,b)=>b.n-a.n),rad=d3.scaleSqrt([0,d3.max(g,o=>o.n)],[0,wd<520?20:30]),R=o=>Math.max(8,rad(o.n));
     s.selectAll('circle.cybub').data(g).join('circle').attr('class','cybub').attr('cx',o=>x(o.len)).attr('cy',o=>y(o.bpf)).attr('r',R)
      .attr('fill',o=>col.get(o.op)||'var(--cds-chart-axis)').attr('fill-opacity',o=>dim(o.op)?.08:col.has(o.op)?.8:.45).attr('stroke','var(--color-panel)').attr('stroke-width',1.5)
      .on('pointerleave',hide).on('pointermove',(e,o)=>show(e,'<b>'+o.op+'</b><br>Average '+fv(o.bpf)+' '+M.u+'<br>Average lateral '+f0(o.len)+' ft<br>'+o.n+' well'+(o.n>1?'s':'')));
-    g.filter(o=>col.has(o.op)&&!dim(o.op)).forEach(o=>{const right=x(o.len)<wd-150;s.append('text').attr('x',x(o.len)+(right?1:-1)*(R(o)+4)).attr('y',y(o.bpf)+4).attr('text-anchor',right?'start':'end').attr('font-size',11.5).attr('fill','var(--color-fg)').style('pointer-events','none').text(o.op+' ('+o.n+')')});
+    g.filter(o=>col.has(o.op)&&!dim(o.op)).forEach(o=>{const right=x(o.len)<wd-150;s.append('text').attr('x',x(o.len)+(right?1:-1)*(R(o)+4)).attr('y',y(o.bpf)+4).attr('text-anchor',right?'start':'end').attr('font-size',11.5).attr('font-weight',600).attr('fill',col.get(o.op)).style('pointer-events','none').text(o.op+' ('+o.n+')')});
     s.append('line').attr('x1',m.l).attr('x2',wd-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','var(--cds-chart-axis)');return}
   const sym=d3.symbol().size(wd<520?31.5:48.7),order=rows.slice().sort((a,b)=>col.has(a.op)-col.has(b.op));
   s.selectAll('path.cypt').data(order).join('path').attr('class','cypt').attr('d',w=>sym.type(shapeOf(w))())
@@ -267,12 +273,12 @@ function cyMake(id,C){const $=x=>document.getElementById(id+x);
   const other=rows.some(w=>!col.has(w.op)),sel5=cyNames(),keys=[...col.keys()].filter(k=>rows.some(w=>w.op==k)).concat(other?['Other']:[]);if(C.iso&&!keys.includes(C.iso))C.iso=null;
   const mark=(t,c)=>'<svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true" style="vertical-align:-1px;margin-right:4px"><path d="'+d3.symbol(t,52)()+'" fill="'+c+'"/></svg>';
   const lg=$('lg');
-  lg.innerHTML='<span>Operator:</span>'+keys.map(k=>'<button type="button" class="cyk" data-k="'+k.replace(/"/g,'&quot;')+'" aria-pressed="'+(C.iso==k)+'" style="font:inherit;background:none;color:var(--color-fg);cursor:pointer;padding:2px 9px;border:1px solid '+(C.iso==k?'var(--color-fg)':'var(--color-border-line)')+'">'+mark(d3.symbolCircle,col.get(k)||'var(--cds-chart-axis)')+(k=='Other'?'All others':k)+'</button>').join('')
+  lg.innerHTML='<span>Operator:</span>'+keys.map(k=>'<button type="button" class="cyk" data-k="'+k.replace(/"/g,'&quot;')+'" aria-pressed="'+(C.iso==k)+'" style="font:inherit;font-weight:600;background:none;color:'+(col.get(k)||'var(--cds-chart-axis)')+';cursor:pointer;padding:2px 9px;border:1px solid '+(C.iso==k?'var(--color-fg)':'var(--color-border-line)')+'">'+mark(d3.symbolCircle,col.get(k)||'var(--cds-chart-axis)')+(k=='Other'?'All others':k)+'</button>').join('')
    +(split||C.agg?'':'<span style="margin-left:10px">Shape:</span>'+CY_ST.map(([k,t])=>'<span>'+mark(t,'var(--color-fg-muted)')+k+'</span>').join(''))
    +(C.scatter?'':'<span style="margin-left:10px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px 3px 0 0;background:var(--cds-chart-muted);opacity:.5;vertical-align:-1px;margin-right:4px"></i>Bar = year average</span>');
   const q=v=>v.replace(/"/g,'&quot;');
   lg.insertAdjacentHTML('beforeend','<details class="cypick" style="margin-left:10px"'+(cyPickOpen==id?' open':'')+'><summary style="cursor:pointer;color:var(--color-fg)">Choose operators ('+sel5.length+' of 5)</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:3px 12px;max-height:190px;overflow:auto;padding:6px 2px;width:min(820px,80vw)">'
-    +CY_OPS.map(([k,n])=>'<label><input type="checkbox" value="'+q(k)+'"'+(sel5.includes(k)?' checked':sel5.length>=5?' disabled':'')+'> '+k+' ('+n+')</label>').join('')+'</div><button type="button" class="cyreset" style="font:inherit;cursor:pointer;padding:2px 10px">Back to the default five</button></details>');
+    +CY_OPS.map(([k,n])=>'<label'+(col.has(k)?' style="color:'+col.get(k)+';font-weight:600"':'')+'><input type="checkbox" value="'+q(k)+'"'+(sel5.includes(k)?' checked':sel5.length>=5?' disabled':'')+'> '+k+' ('+n+')</label>').join('')+'</div><button type="button" class="cyreset" style="font:inherit;cursor:pointer;padding:2px 10px">Back to the default five</button></details>');
   const pk=lg.querySelector('.cypick');pk.ontoggle=()=>{if(pk.open)cyPickOpen=id;else if(cyPickOpen==id)cyPickOpen=null};
   pk.querySelectorAll('input').forEach(c=>c.onchange=()=>{cyPickOpen=id;cyHl=new Set(sel5);c.checked?cyHl.add(c.value):cyHl.delete(c.value);cyChart()});
   pk.querySelector('.cyreset').onclick=()=>{cyHl=null;cyPickOpen=id;cyChart()};
@@ -281,11 +287,12 @@ function cyMake(id,C){const $=x=>document.getElementById(id+x);
   if(!rows.length){box.innerHTML='<div class="note">'+M.none+'</div>';note.textContent='';tb.innerHTML='';return}
   const xe=d3.extent(rows,w=>w.len);let years=C.scatter?[Math.floor(xe[0]/1000)*1000,Math.max(Math.ceil(xe[1]/1000)*1000,Math.floor(xe[0]/1000)*1000+1000)]:d3.range(span[0],span[1]+1),sorted=rows.map(w=>w.bpf).sort(d3.ascending),ymax=Math.max(d3.quantile(sorted,.99)*1.15,C.scatter?0:d3.max(d3.rollups(rows,a=>d3.mean(a,w=>w.bpf),w=>w.cy),r=>r[1])*1.1);
   const styleOf=w=>CY_ST.find(q=>q[0]==cyStyle(w))[1];
-  if(C.agg){const g=(split?CY_ST.flatMap(([k])=>cyAgg(rows.filter(w=>cyStyle(w)==k))):cyAgg(rows)),e=d3.extent(g,o=>o.len);years=[Math.max(0,Math.floor(e[0]/1000-1)*1000),Math.ceil(e[1]/1000+1)*1000];ymax=d3.max(g,o=>o.bpf)*1.15}
+  if(C.agg&&!C.scatter){const g=split?CY_ST.flatMap(([k])=>cyAgg(rows.filter(w=>cyStyle(w)==k),true)):cyAgg(rows,true);ymax=Math.max(d3.quantile(g.map(o=>o.bpf).sort(d3.ascending),.99),d3.max(d3.rollups(rows,a=>d3.mean(a,w=>w.bpf),w=>w.cy),r=>r[1]))*1.15}
+  if(C.agg&&C.scatter){const g=(split?CY_ST.flatMap(([k])=>cyAgg(rows.filter(w=>cyStyle(w)==k))):cyAgg(rows)),e=d3.extent(g,o=>o.len);years=[Math.max(0,Math.floor(e[0]/1000-1)*1000),Math.ceil(e[1]/1000+1)*1000];ymax=d3.max(g,o=>o.bpf)*1.15}
   if(split)CY_ST.forEach(([k,t])=>{const a=rows.filter(w=>cyStyle(w)==k);if(a.length)cyPanel(box,a,years,ymax,col,mark(t,'var(--color-fg-muted)')+k,()=>t,C)});
   else cyPanel(box,rows,years,ymax,col,'',styleOf,C);
-  const over=C.agg?0:rows.filter(w=>w.bpf>ymax).length;
-  note.textContent=rows.length+' wells with '+M.need+'.'+(C.scatter?'':' Faded bars have fewer than 5 wells.')+(over?' '+over+' well'+(over>1?'s are':' is')+' above the top of the scale and drawn at the top edge'+(C.scatter?'.':' (the average includes the true value).'):'')+' Style is the fluid system as filed.'+(C.agg?' Each bubble is one operator, placed at the average of its wells; bigger bubbles mean more wells. Grey bubbles are operators not highlighted (hover for the name).':'');
+  const over=C.agg?(C.scatter?0:cyAgg(rows,true).filter(o=>o.bpf>ymax).length):rows.filter(w=>w.bpf>ymax).length;
+  note.textContent=rows.length+' wells with '+M.need+'.'+(C.scatter?'':' Faded bars have fewer than 5 wells.')+(over?' '+over+(C.agg?' bubble':' well')+(over>1?'s are':' is')+' above the top of the scale and drawn at the top edge'+(C.scatter?'.':' (the average includes the true value).'):'')+' Style is the fluid system as filed.'+(C.agg?' Each bubble is one operator'+(C.scatter?'':' in one year')+', placed at the average of its wells; bigger bubbles mean more wells. Grey bubbles are operators not highlighted (hover for the name).':'');
   const LB=['Under 6,000 ft','6,000 to 8,500 ft','8,500 to 11,500 ft','11,500 ft and over'],grp=C.scatter?w=>w.len<6000?0:w.len<8500?1:w.len<11500?2:3:w=>w.cy;
   tb.innerHTML='<table><tr><th>'+(C.scatter?'Lateral length':'Completion year')+'</th><th>Wells</th><th>Average '+M.u+'</th><th>Median '+M.u+'</th></tr>'+d3.groups(rows,grp).sort((a,b)=>a[0]-b[0]).map(([k,a])=>'<tr><td>'+(C.scatter?LB[k]:k)+'</td><td>'+a.length+'</td><td>'+fv(d3.mean(a,w=>w.bpf))+'</td><td>'+fv(d3.median(a,w=>w.bpf))+'</td></tr>').join('')+'</table>'}
   $('fm').onchange=e=>{C.fm=e.target.value;chart()};$('split').onchange=chart;if($('agg')){C.agg=$('agg').checked;$('agg').onchange=e=>{C.agg=e.target.checked;chart()}}return chart}
