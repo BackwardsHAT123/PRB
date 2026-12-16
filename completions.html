@@ -262,9 +262,9 @@ function cyPanel(box,rows,years,ymax,col,title,shapeOf,C){
       s.append('line').attr('class','cytrend').attr('x1',x(x0)).attr('x2',x(x1)).attr('y1',y(at(x0))).attr('y2',y(at(x1))).attr('stroke','var(--color-fg)').attr('stroke-width',2).attr('stroke-dasharray','7 5').style('pointer-events','none');
       s.append('text').attr('x',wd-m.r).attr('y',11).attr('text-anchor','end').attr('font-size',11).attr('fill','var(--color-fg-muted)').text('- - - trend'+(cyIso?', '+(cyIso=='Other'?'all others':cyIso):'')+': '+(k<0?'−':'+')+f0(Math.abs(k)*X.per)+' per extra '+f0(X.per)+' '+X.u)}}
   s.append('line').attr('x1',m.l).attr('x2',wd-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','var(--cds-chart-axis)')}
-/* one timeline for both by-year charts: the whole year span of their data, with a start and an end handle. A handle left at its end is not stored, so it keeps
-   following new data; a narrowed one is remembered in this browser. */
-function cyTimeline(after,redraw){const key='prb_cy_years';let win={from:null,to:null},min=0,max=0;
+/* one timeline for all the charts: the whole year span of their data, with a start and an end handle. It starts at 2015 until the reader changes it; the choice
+   (all years too) is remembered in this browser. A handle left at its end is stored as null, so it keeps following new data. */
+function cyTimeline(after,redraw){const key='prb_cy_years';let win={from:2015,to:null},min=0,max=0;
   try{const old=['prb_cy_years_cy','prb_cy_years_sd'],v=JSON.parse(localStorage.getItem(key)||localStorage.getItem(old[0])||localStorage.getItem(old[1]));old.forEach(k=>localStorage.removeItem(k));if(v)localStorage.setItem(key,JSON.stringify(v));if(v)win={from:Number.isInteger(v.from)?v.from:null,to:Number.isInteger(v.to)?v.to:null}}catch(e){}
   const el=document.createElement('div');el.className='cytl card';el.id='cytl';
   el.innerHTML='<div class="cytl-top"><span></span><button type="button" hidden>All years</button></div><div class="cytl-bar"><div class="cytl-track"><i></i></div><input type="range" step="1" aria-label="First completion year shown"><input type="range" step="1" aria-label="Last completion year shown"></div><div class="cytl-yrs"></div>';
@@ -274,7 +274,7 @@ function cyTimeline(after,redraw){const key='prb_cy_years';let win={from:null,to
   function paint(){const [lo,hi]=range(),pc=y=>max>min?(y-min)/(max-min)*100:0;a.value=lo;b.value=hi;fill.style.left=pc(lo)+'%';fill.style.width=(max>min?pc(hi)-pc(lo):100)+'%';
     a.style.zIndex=lo>(min+max)/2?3:2;b.style.zIndex=lo>(min+max)/2?2:3;a.setAttribute('aria-valuetext',lo);b.setAttribute('aria-valuetext',hi);
     txt.textContent='Years shown: '+lo+(hi>lo?' to '+hi:'')+(lo>min||hi<max?' (of '+min+' to '+max+')':' (all)');all.hidden=win.from==null&&win.to==null}
-  function keep(){try{win.from==null&&win.to==null?localStorage.removeItem(key):localStorage.setItem(key,JSON.stringify(win))}catch(e){}}
+  function keep(){try{localStorage.setItem(key,JSON.stringify(win))}catch(e){}}
   function moved(start){let [lo,hi]=range();if(start){lo=Math.min(+a.value,hi);win.from=lo<=min?null:lo}else{hi=Math.max(+b.value,lo);win.to=hi>=max?null:hi}keep();paint();redraw()}
   a.oninput=()=>moved(true);b.oninput=()=>moved(false);all.onclick=()=>{win={from:null,to:null};keep();paint();redraw()};
   return {set(ex){el.hidden=!ex;if(!ex)return null;if(ex[0]!=min||ex[1]!=max){[min,max]=ex;a.min=b.min=min;a.max=b.max=max;
@@ -388,7 +388,8 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
   const dash='<span><svg width="26" height="10" style="vertical-align:-1px;margin-right:4px" aria-hidden="true"><line x1="0" x2="26" y1="5" y2="5" stroke="var(--color-fg)" stroke-width="2" stroke-dasharray="6 4"/></svg>'+fm+' average, all operators ('+all.length+' wells)</span>';
   if(one)lg.innerHTML=dash+'<span style="color:'+oc+';font-weight:600">&#9473; '+op+' average</span><span><span style="color:'+oc+';opacity:.5">&#9472;</span> each of its wells</span>';
   else{cyLegend(lg,'rd',rdC,inFm,col,'',cyRadar);lg.insertAdjacentHTML('afterbegin',dash)}
-  const max=RD_AX.map((x,i)=>d3.nice(0,Math.max(d3.quantile(all.map(x.v).sort(d3.ascending),.98),base[i],one?d3.mean(inFm.filter(w=>w.op==op),x.v):0),4)[1]);
+  /* 100% on each leg is the highest single well in this formation, all operators */
+  const max=RD_AX.map(x=>d3.max(all,x.v)),pc=(v,i)=>f0(v/max[i]*100)+'%';
   const d=document.createElement('div');d.style.cssText='position:relative;min-width:0';box.appendChild(d);
   const wd=Math.max(d.clientWidth,320),narrow=wd<480,R=Math.max(90,Math.min(250,wd/2-(narrow?62:100))),cx=wd/2,cy0=R+44,h=cy0+R*.81+52;
   const ang=i=>-Math.PI/2+i*2*Math.PI/5,pt=(i,t)=>[cx+Math.cos(ang(i))*R*t,cy0+Math.sin(ang(i))*R*t],path=v=>'M'+v.map((q,i)=>pt(i,Math.max(0,Math.min(1,q/max[i])))).join('L')+'Z';
@@ -397,10 +398,11 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
   RD_AX.forEach((x,i)=>{const [ex,ey]=pt(i,1),c=Math.cos(ang(i)),anchor=Math.abs(c)<.2?'middle':c>0?'start':'end',[lx,ly]=pt(i,1+16/R);
     s.append('line').attr('x1',cx).attr('y1',cy0).attr('x2',ex).attr('y2',ey).attr('stroke','var(--cds-chart-grid)');
     const ty=i==0?ly-14:ly+4;s.append('text').attr('x',lx).attr('y',ty).attr('text-anchor',anchor).attr('font-size',narrow?10.5:12.5).attr('font-weight',600).text(narrow&&i==0?'BOE/1,000 ft':x.n);
-    s.append('text').attr('x',lx).attr('y',ty+14).attr('text-anchor',anchor).attr('font-size',narrow?10:11).attr('fill','var(--color-fg-muted)').text('rim '+d3.format(',')(max[i])+x.u)});
+    s.append('text').attr('x',lx).attr('y',ty+14).attr('text-anchor',anchor).attr('font-size',narrow?10:11).attr('fill','var(--color-fg-muted)').text('100% = '+x.f(max[i])+x.u)});
+  [.25,.5,.75,1].forEach(t=>s.append('text').attr('x',cx+4).attr('y',cy0-R*t+12).attr('font-size',10).attr('fill','var(--color-fg-muted)').text(t*100+'%'));
   const tip=document.createElement('div');tip.style.cssText='position:absolute;display:none;pointer-events:none;z-index:5;font-size:12px;line-height:1.45;padding:6px 8px;border:1px solid var(--hairline);border-radius:6px;background:var(--color-panel);color:var(--color-fg);white-space:nowrap';d.appendChild(tip);
   const hover=(sel,head,vals,c)=>sel.on('pointermove',function(e){d3.select(this.previousSibling).attr('stroke-width',3.5).attr('stroke-opacity',1);
-      tip.innerHTML='<b'+(c?' style="color:'+c+'"':'')+'>'+head+'</b>'+RD_AX.map((x,i)=>'<br>'+x.n+': '+x.f(vals[i])+x.u+' <span style="color:var(--color-fg-muted)">(avg '+x.f(base[i])+')</span>').join('');tip.style.display='block';
+      tip.innerHTML='<b'+(c?' style="color:'+c+'"':'')+'>'+head+'</b>'+RD_AX.map((x,i)=>'<br>'+x.n+': '+pc(vals[i],i)+' · '+x.f(vals[i])+x.u+' <span style="color:var(--color-fg-muted)">(avg '+pc(base[i],i)+')</span>').join('');tip.style.display='block';
       const r=d.getBoundingClientRect(),px=e.clientX-r.left,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>wd?px-14-tw:px+14)+'px';tip.style.top=Math.max(0,e.clientY-r.top-20)+'px'})
     .on('pointerleave',function(){const l=d3.select(this.previousSibling);l.attr('stroke-width',l.attr('data-w')).attr('stroke-opacity',l.attr('data-o'));tip.style.display='none'});
   /* every outline is a thin visible line followed by a wider invisible one that takes the pointer */
@@ -417,7 +419,7 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
     g.filter(o=>o.key=='Other').forEach(o=>line(o.m,'var(--cds-chart-axis)',1,dim(o)?.08:.55,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),null,dim(o)?0:.025));
     formation();g.filter(o=>o.key!='Other').sort((a,b)=>b.n-a.n).forEach(o=>line(o.m,col.get(o.k),2.5,dim(o)?.08:1,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),col.get(o.k),dim(o)?0:rdC.iso?.28:.12));
     table=g.sort((a,b)=>b.n-a.n).map(o=>[o.k,o.n,o.m])}
-  $('note').textContent='Each leg has its own scale, from 0 at the centre to the value shown at the rim; values past the rim are drawn on it. Only wells with all five figures, a completion date, at least 1,500 ft of lateral and 5 to 150 stages are used, and the same filing errors are left out as above. The dashed average covers every operator in the formation for the years on the timeline. Further out means more, not necessarily better.';
+  $('note').textContent='Each leg runs from 0% at the centre to 100% at the rim, where 100% is the highest single well in the '+fm+' for that measure (all operators, years on the timeline). Only wells with all five figures, a completion date, at least 1,500 ft of lateral and 5 to 150 stages are used, and the same filing errors are left out as above. The dashed average covers every operator in the formation for the years on the timeline. Further out means more, not necessarily better.';
   $('tb').innerHTML='<table><tr><th>'+(one?'Well':'Operator')+'</th><th>Wells</th>'+RD_AX.map(x=>'<th>'+x.n+x.u.replace(' ',', ')+'</th>').join('')+'</tr>'+[[fm+' average',all.length,base],...table].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td>'+r[2].map((v,i)=>'<td>'+RD_AX[i].f(v)+'</td>').join('')+'</tr>').join('')+'</table>'}
 document.getElementById('rdfm').onchange=e=>{rdFm=e.target.value;cyRadar()};document.getElementById('rdop').onchange=e=>{rdOp=e.target.value;cyRadar()};
 /* all the charts share one span of completion years; the timeline stays at the bottom of the window while any of them is on screen */
