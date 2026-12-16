@@ -97,7 +97,8 @@ h1,.px-title{font:700 clamp(24px,3.4vw,30px)/1.15 var(--font-anthropic-sans)!imp
 <div id="fllg" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
 <div id="flc"></div><p class="note" id="flnote"></p><details><summary style="font-size:12.5px;cursor:pointer">Figures by fluid intensity as a table</summary><div class="scroll" id="fltb"></div></details></div>
 <div class="card" style="margin-bottom:12px"><h2>Fluid vs proppant intensity, shaded by first 3 months BOE per 1,000 ft</h2>
-<div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12.5px"><label>Formation <select id="hmfm"></select></label><label>Operator <select id="hmop"></select></label><label>Bin size <select id="hmbin"><option value="0">Fine (250 lb/ft, 5 bbl/ft)</option><option value="1" selected>Medium (500 lb/ft, 10 bbl/ft)</option></select></label><label>Hide cells with fewer than <select id="hmmin"><option>1</option><option selected>3</option><option>5</option><option>10</option></select> wells</label></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12.5px"><label>Formation <select id="hmfm"></select></label><label>Bin size <select id="hmbin"><option value="0">Fine (250 lb/ft, 5 bbl/ft)</option><option value="1" selected>Medium (500 lb/ft, 10 bbl/ft)</option></select></label><label>Hide cells with fewer than <select id="hmmin"><option>1</option><option selected>3</option><option>5</option><option>10</option></select> wells</label><label><input type="checkbox" id="hmdots" checked> Show highlighted operators' wells</label></div>
+<div id="hmop" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
 <div id="hmlg" style="font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
 <div id="hmc"></div><p class="note" id="hmnote"></p><details><summary style="font-size:12.5px;cursor:pointer">Cells as a table</summary><div class="scroll" id="hmtb"></div></details></div>
 <div class="grid2"><div class="card"><h2>Sand per lateral foot, by operator (median, lb/ft)</h2><div id="c1"></div></div>
@@ -275,6 +276,18 @@ function cyTimeline(after,redraw){const key='prb_cy_years';let win={from:null,to
   return {set(ex){el.hidden=!ex;if(!ex)return null;if(ex[0]!=min||ex[1]!=max){[min,max]=ex;a.min=b.min=min;a.max=b.max=max;
       const step=Math.ceil((max-min)/(Math.max(el.clientWidth,320)/44))||1;yrs.innerHTML=d3.range(min,max+1,step).map(y=>'<span style="left:calc(9px + (100% - 18px) * '+(max>min?(y-min)/(max-min):0)+')">'+y+'</span>').join('')}
     paint();return range()}}}
+const cyMark=(t,c)=>'<svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true" style="vertical-align:-1px;margin-right:4px"><path d="'+d3.symbol(t,52)()+'" fill="'+c+'"/></svg>';
+function cyLegend(lg,id,C,rows,col,extra,redraw){const mark=cyMark;
+  const other=rows.some(w=>!col.has(w.op)),sel5=cyNames(),keys=[...col.keys()].filter(k=>rows.some(w=>w.op==k)).concat(other?['Other']:[]);if(C.iso&&!keys.includes(C.iso))C.iso=null;
+  lg.innerHTML='<span>Operator:</span>'+keys.map(k=>'<button type="button" class="cyk" data-k="'+k.replace(/"/g,'&quot;')+'" aria-pressed="'+(C.iso==k)+'" style="font:inherit;font-weight:600;background:none;color:'+(col.get(k)||'var(--cds-chart-axis)')+';cursor:pointer;padding:2px 9px;border:1px solid '+(C.iso==k?'var(--color-fg)':'var(--color-border-line)')+'">'+mark(d3.symbolCircle,col.get(k)||'var(--cds-chart-axis)')+(k=='Other'?'All others':k)+'</button>').join('')+extra;
+  const q=v=>v.replace(/"/g,'&quot;');
+  lg.insertAdjacentHTML('beforeend','<details class="cypick" style="margin-left:10px"'+(cyPickOpen==id?' open':'')+'><summary style="cursor:pointer;color:var(--color-fg)">Choose operators ('+sel5.length+' of 5)</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:3px 12px;max-height:190px;overflow:auto;padding:6px 2px;width:min(820px,80vw)">'
+    +CY_OPS.map(([k,n])=>'<label'+(col.has(k)?' style="color:'+col.get(k)+';font-weight:600"':'')+'><input type="checkbox" value="'+q(k)+'"'+(sel5.includes(k)?' checked':sel5.length>=5?' disabled':'')+'> '+k+' ('+n+')</label>').join('')+'</div><button type="button" class="cyreset" style="font:inherit;cursor:pointer;padding:2px 10px">Back to the default five</button></details>');
+  const pk=lg.querySelector('.cypick');pk.ontoggle=()=>{if(pk.open)cyPickOpen=id;else if(cyPickOpen==id)cyPickOpen=null};
+  pk.querySelectorAll('input').forEach(c=>c.onchange=()=>{cyPickOpen=id;cyHl=new Set(sel5);c.checked?cyHl.add(c.value):cyHl.delete(c.value);cyChart()});
+  pk.querySelector('.cyreset').onclick=()=>{cyHl=null;cyPickOpen=id;cyChart()};
+  lg.querySelectorAll('.cyk').forEach(b=>b.onclick=()=>{C.iso=C.iso==b.dataset.k?null:b.dataset.k;redraw()});
+}
 function cyMake(id,C){const $=x=>document.getElementById(id+x);
   function chart(){const box=$('c'),sel=$('fm'),M=C.m(),fv=d3.format(M.dec);
   const has=w=>w.cy&&w.len>=1500&&M.ok(w),span=cySpan;
@@ -282,19 +295,9 @@ function cyMake(id,C){const $=x=>document.getElementById(id+x);
   const fms=d3.rollups(all,a=>a.length,w=>w.fm).sort((a,b)=>b[1]-a[1]),cur=C.fm=='*'||fms.some(f=>f[0]==C.fm)?C.fm:(fms[0]||['*'])[0];
   sel.innerHTML=fms.map(([k,n])=>'<option value="'+k+'">'+k+' ('+n+')</option>').join('')+'<option value="*">All formations shown ('+all.length+')</option>';sel.value=cur;
   const rows=(cur=='*'?all:all.filter(w=>w.fm==cur)).filter(w=>span&&w.cy>=span[0]&&w.cy<=span[1]),col=cyColors(),split=$('split').checked;box.innerHTML='';
-  const other=rows.some(w=>!col.has(w.op)),sel5=cyNames(),keys=[...col.keys()].filter(k=>rows.some(w=>w.op==k)).concat(other?['Other']:[]);if(C.iso&&!keys.includes(C.iso))C.iso=null;
-  const mark=(t,c)=>'<svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true" style="vertical-align:-1px;margin-right:4px"><path d="'+d3.symbol(t,52)()+'" fill="'+c+'"/></svg>';
-  const lg=$('lg');
-  lg.innerHTML='<span>Operator:</span>'+keys.map(k=>'<button type="button" class="cyk" data-k="'+k.replace(/"/g,'&quot;')+'" aria-pressed="'+(C.iso==k)+'" style="font:inherit;font-weight:600;background:none;color:'+(col.get(k)||'var(--cds-chart-axis)')+';cursor:pointer;padding:2px 9px;border:1px solid '+(C.iso==k?'var(--color-fg)':'var(--color-border-line)')+'">'+mark(d3.symbolCircle,col.get(k)||'var(--cds-chart-axis)')+(k=='Other'?'All others':k)+'</button>').join('')
-   +(split||C.agg?'':'<span style="margin-left:10px">Shape:</span>'+CY_ST.map(([k,t])=>'<span>'+mark(t,'var(--color-fg-muted)')+k+'</span>').join(''))
-   +(C.scatter?'':'<span style="margin-left:10px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px 3px 0 0;background:var(--cds-chart-muted);opacity:.5;vertical-align:-1px;margin-right:4px"></i>Bar = year average</span>');
-  const q=v=>v.replace(/"/g,'&quot;');
-  lg.insertAdjacentHTML('beforeend','<details class="cypick" style="margin-left:10px"'+(cyPickOpen==id?' open':'')+'><summary style="cursor:pointer;color:var(--color-fg)">Choose operators ('+sel5.length+' of 5)</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:3px 12px;max-height:190px;overflow:auto;padding:6px 2px;width:min(820px,80vw)">'
-    +CY_OPS.map(([k,n])=>'<label'+(col.has(k)?' style="color:'+col.get(k)+';font-weight:600"':'')+'><input type="checkbox" value="'+q(k)+'"'+(sel5.includes(k)?' checked':sel5.length>=5?' disabled':'')+'> '+k+' ('+n+')</label>').join('')+'</div><button type="button" class="cyreset" style="font:inherit;cursor:pointer;padding:2px 10px">Back to the default five</button></details>');
-  const pk=lg.querySelector('.cypick');pk.ontoggle=()=>{if(pk.open)cyPickOpen=id;else if(cyPickOpen==id)cyPickOpen=null};
-  pk.querySelectorAll('input').forEach(c=>c.onchange=()=>{cyPickOpen=id;cyHl=new Set(sel5);c.checked?cyHl.add(c.value):cyHl.delete(c.value);cyChart()});
-  pk.querySelector('.cyreset').onclick=()=>{cyHl=null;cyPickOpen=id;cyChart()};
-  lg.querySelectorAll('.cyk').forEach(b=>b.onclick=()=>{C.iso=C.iso==b.dataset.k?null:b.dataset.k;chart()});
+  cyLegend($('lg'),id,C,rows,col,(split||C.agg?'':'<span style="margin-left:10px">Shape:</span>'+CY_ST.map(([k,t])=>'<span>'+cyMark(t,'var(--color-fg-muted)')+k+'</span>').join(''))
+   +(C.scatter?'':'<span style="margin-left:10px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px 3px 0 0;background:var(--cds-chart-muted);opacity:.5;vertical-align:-1px;margin-right:4px"></i>Bar = year average</span>'),chart);
+  const mark=cyMark;
   const note=$('note'),tb=$('tb');
   if(!rows.length){box.innerHTML='<div class="note">'+M.none+'</div>';note.textContent='';tb.innerHTML='';return}
   const X=M.x||CY_LEN,st=X.step,xe=d3.extent(rows,w=>w.xv);let years=C.scatter?[Math.floor(xe[0]/st)*st,Math.max(Math.ceil(xe[1]/st)*st,Math.floor(xe[0]/st)*st+st)]:d3.range(span[0],span[1]+1),sorted=rows.map(w=>w.bpf).sort(d3.ascending),ymax=Math.max(d3.quantile(sorted,.99)*1.15,C.scatter?0:d3.max(d3.rollups(rows,a=>d3.mean(a,w=>w.bpf),w=>w.cy),r=>r[1])*1.1);
@@ -325,22 +328,24 @@ const cyIntensity=(id,X,key,what)=>cyMake(id,{scatter:true,fm:'Niobrara',iso:nul
    need:'3 months of production, '+what+' filed, a completion date and at least 1,500 ft of lateral. BOE = oil + gas / 6. Suspect records are left out, including '+X.name+' under '+f0(X.lo)+' or over '+f0(X.hi)+' '+X.u+' (likely filing errors)',none:'No wells with 3 months of production and '+what+' filed for this selection.'})});
 const cyProp=cyIntensity('pp',CY_PROP,'sand','proppant'),cyFluid=cyIntensity('fl',CY_FLUID,'fluid_bbl','fluid volume');
 /* binned cross-plot: proppant intensity across, fluid intensity up, cell shade = average first 3 months BOE per 1,000 ft (stronger colour = more) */
-let hmFm='Niobrara',hmOp='*';
+const hmC={iso:null};let hmFm='Niobrara';
 function cyGrid(){const $=x=>document.getElementById('hm'+x),span=cySpan,X=CY_PROP,Y=CY_FLUID,fine=$('bin').value=='0',dx=fine?250:500,dy=fine?5:10,min=+$('min').value;
   const all=W.filter(w=>w.cy&&w.len>=1500&&w.b3&&w.sand&&w.fluid_bbl&&!w.flag&&X.v(w)>=X.lo&&X.v(w)<=X.hi&&Y.v(w)>=Y.lo&&Y.v(w)<=Y.hi&&span&&w.cy>=span[0]&&w.cy<=span[1]);
   const fms=d3.rollups(all,a=>a.length,w=>w.fm).sort((a,b)=>b[1]-a[1]),fm=hmFm=='*'||fms.some(f=>f[0]==hmFm)?hmFm:(fms[0]||['*'])[0],inFm=fm=='*'?all:all.filter(w=>w.fm==fm);
   $('fm').innerHTML=fms.map(([k,n])=>'<option value="'+k+'">'+k+' ('+n+')</option>').join('')+'<option value="*">All formations shown ('+all.length+')</option>';$('fm').value=fm;
-  const opn=d3.rollups(inFm,a=>a.length,w=>w.op).sort((a,b)=>b[1]-a[1]),op=opn.some(o=>o[0]==hmOp)?hmOp:'*',rows=op=='*'?inFm:inFm.filter(w=>w.op==op);
-  $('op').innerHTML='<option value="*">All operators ('+inFm.length+')</option>'+opn.map(([k,n])=>'<option value="'+k.replace(/"/g,'&quot;')+'">'+k+' ('+n+')</option>').join('');$('op').value=op;
+  const col=cyColors();cyLegend($('op'),'hm',hmC,inFm,col,'',cyGrid);
+  const rows=hmC.iso?inFm.filter(w=>(col.has(w.op)?w.op:'Other')==hmC.iso):inFm;
   const box=$('c');box.innerHTML='';
-  const cells=d3.groups(rows,w=>Math.floor(X.v(w)/dx)+'|'+Math.floor(Y.v(w)/dy)).map(([k,a])=>{const [i,j]=k.split('|').map(Number),v=a.map(w=>w.b3/w.len*1000);return {i,j,n:a.length,v:d3.mean(v),md:d3.median(v)}}),shown=cells.filter(c=>c.n>=min);
-  if(!shown.length){box.innerHTML='<div class="note">No cells with enough wells for this selection.</div>';$('lg').textContent='';$('note').textContent='';$('tb').innerHTML='';return}
-  const dark=d3.lab(css('--color-panel').trim()||'#fff').l<50,ramp=d3.interpolateLab(dark?'#3b3733':'#f1ece7',dark?'#ff7a00':'#a83200');
-  const vs=shown.map(c=>c.v).sort(d3.ascending);let lo=d3.quantile(vs,.05),hi=d3.quantile(vs,.95);if(hi<=lo){lo=vs[0];hi=Math.max(vs[vs.length-1],lo+1)}
+  const bins=list=>d3.groups(list,w=>Math.floor(X.v(w)/dx)+'|'+Math.floor(Y.v(w)/dy)).map(([k,a])=>{const [i,j]=k.split('|').map(Number),v=a.map(w=>w.b3/w.len*1000);return {i,j,n:a.length,v:d3.mean(v),md:d3.median(v),ops:d3.rollups(a,b=>b.length,w=>w.op).sort((p,q)=>q[1]-p[1])}});
+  /* axes and colour scale come from every operator in the formation, so isolating one does not move them */
+  const base=bins(inFm).filter(c=>c.n>=min),cells=bins(rows),shown=cells.filter(c=>c.n>=min);
+  if(!base.length){box.innerHTML='<div class="note">No cells with enough wells for this selection.</div>';$('lg').textContent='';$('note').textContent='';$('tb').innerHTML='';return}
+  const ramp=d3.interpolateLab('#c4e6f8','#1c6b32');
+  const vs=base.map(c=>c.v).sort(d3.ascending);let lo=d3.quantile(vs,.05),hi=d3.quantile(vs,.95);if(hi<=lo){lo=vs[0];hi=Math.max(vs[vs.length-1],lo+1)}
   const fill=v=>ramp(Math.max(0,Math.min(1,(v-lo)/(hi-lo))));
-  $('lg').innerHTML='Average BOE per 1,000 ft in 3 months: <b>'+f0(lo)+' or less</b> <span style="display:inline-block;width:180px;height:12px;vertical-align:-2px;border-radius:3px;background:linear-gradient(90deg,'+d3.range(0,1.01,.1).map(ramp).join(',')+')"></span> <b>'+f0(hi)+' or more</b>. The number in a cell is its well count.';
+  $('lg').innerHTML='Average BOE per 1,000 ft in 3 months: <b>'+f0(lo)+' or less</b> <span style="display:inline-block;width:180px;height:12px;vertical-align:-2px;border-radius:3px;background:linear-gradient(90deg,'+d3.range(0,1.01,.1).map(ramp).join(',')+')"></span> <b>'+f0(hi)+' or more</b>. The number in a cell is its well count; dots are the highlighted operators\' wells.';
   const d=document.createElement('div');d.style.cssText='position:relative;min-width:0';box.appendChild(d);
-  const wd=Math.max(d.clientWidth,320),m={l:42,r:20,t:14,b:36},xe=d3.extent(shown,c=>c.i),ye=d3.extent(shown,c=>c.j),nx=xe[1]-xe[0]+1,ny=ye[1]-ye[0]+1,h=Math.max(220,Math.min(520,ny*(fine?28:44)))+m.t+m.b;
+  const wd=Math.max(d.clientWidth,320),m={l:42,r:20,t:14,b:36},xe=d3.extent(base,c=>c.i),ye=d3.extent(base,c=>c.j),nx=xe[1]-xe[0]+1,ny=ye[1]-ye[0]+1,h=Math.max(220,Math.min(520,ny*(fine?28:44)))+m.t+m.b;
   const x=d3.scaleLinear([xe[0]*dx,(xe[1]+1)*dx],[m.l,wd-m.r]),y=d3.scaleLinear([ye[0]*dy,(ye[1]+1)*dy],[h-m.b,m.t]),cw=(wd-m.l-m.r)/nx,ch=(h-m.t-m.b)/ny;
   const s=d3.select(d).append('svg').attr('width',wd).attr('height',h).style('display','block').attr('role','img').attr('aria-label','Fluid intensity against proppant intensity, cells shaded by first 3 months BOE per 1,000 ft');
   s.append('g').attr('transform','translate(0,'+(h-m.b)+')').call(d3.axisBottom(x).tickValues(d3.range(xe[0],xe[1]+2,Math.ceil(nx/(wd/60))||1).map(i=>i*dx)).tickFormat(f0));
@@ -349,14 +354,20 @@ function cyGrid(){const $=x=>document.getElementById('hm'+x),span=cySpan,X=CY_PR
   s.append('text').attr('x',2).attr('y',9).attr('font-size',11).attr('fill','var(--color-fg-muted)').text('Fluid, bbl/ft');
   const tip=document.createElement('div');tip.style.cssText='position:absolute;display:none;pointer-events:none;z-index:5;font-size:12px;line-height:1.45;padding:6px 8px;border:1px solid var(--hairline);border-radius:6px;background:var(--color-panel);color:var(--color-fg);white-space:nowrap';d.appendChild(tip);
   const g=s.selectAll('g.hmcell').data(shown).join('g').attr('class','hmcell')
-    .on('pointerleave',()=>tip.style.display='none').on('pointermove',(e,c)=>{tip.innerHTML='<b>'+f0(c.i*dx)+' to '+f0((c.i+1)*dx)+' lb/ft<br>'+c.j*dy+' to '+(c.j+1)*dy+' bbl/ft</b><br>Average '+f0(c.v)+' BOE per 1,000 ft<br>Median '+f0(c.md)+'<br>'+c.n+' well'+(c.n>1?'s':'');tip.style.display='block';
+    .on('pointerleave',()=>tip.style.display='none').on('pointermove',(e,c)=>{tip.innerHTML='<b>'+f0(c.i*dx)+' to '+f0((c.i+1)*dx)+' lb/ft<br>'+c.j*dy+' to '+(c.j+1)*dy+' bbl/ft</b><br>Average '+f0(c.v)+' BOE per 1,000 ft<br>Median '+f0(c.md)+'<br>'+c.n+' well'+(c.n>1?'s':'')+c.ops.filter(o=>col.has(o[0])).map(o=>'<br><span style="color:'+col.get(o[0])+';font-weight:600">'+o[0]+': '+o[1]+'</span>').join('');tip.style.display='block';
       const r=d.getBoundingClientRect(),px=e.clientX-r.left,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>wd?px-14-tw:px+14)+'px';tip.style.top=Math.max(0,e.clientY-r.top-20)+'px'});
   g.append('rect').attr('x',c=>x(c.i*dx)+1).attr('y',c=>y((c.j+1)*dy)+1).attr('width',Math.max(1,cw-2)).attr('height',Math.max(1,ch-2)).attr('rx',3).attr('fill',c=>fill(c.v));
-  if(cw>=22&&ch>=14)g.append('text').attr('x',c=>x((c.i+.5)*dx)).attr('y',c=>y((c.j+.5)*dy)+4).attr('text-anchor','middle').attr('font-size',11).style('fill',c=>d3.lab(fill(c.v)).l>60?'#111':'#fff').text(c=>c.n);
+  const dots=$('dots').checked?rows.filter(w=>col.has(w.op)):[];
+  s.selectAll('circle.hmpt').data(dots).join('circle').attr('class','hmpt').attr('cx',w=>x(X.v(w))).attr('cy',w=>y(Y.v(w))).attr('r',wd<520?2.4:3.4)
+    .attr('fill',w=>col.get(w.op)).attr('stroke','#fff').attr('stroke-width',1).style('pointer-events','none')
+    .style('display',w=>X.v(w)>=xe[0]*dx&&X.v(w)<(xe[1]+1)*dx&&Y.v(w)>=ye[0]*dy&&Y.v(w)<(ye[1]+1)*dy?null:'none');
+  if(cw>=22&&ch>=14)g.append('text').attr('x',c=>x((c.i+.5)*dx)).attr('y',c=>y((c.j+.5)*dy)+4).attr('text-anchor','middle').attr('font-size',11).style('fill',c=>d3.lab(fill(c.v)).l>60?'#111':'#fff').style('paint-order','stroke').style('stroke',c=>fill(c.v)).style('stroke-width','4px').text(c=>c.n).raise();
+  s.selectAll('g.hmcell text').each(function(){s.node().appendChild(this)});
+  s.selectAll('text').style('pointer-events','none');
   const hid=d3.sum(cells.filter(c=>c.n<min),c=>c.n);
-  $('note').textContent=rows.length+' wells with 3 months of production, proppant and fluid filed, a completion date and at least 1,500 ft of lateral; the same filing errors are left out as on the two charts above.'+(hid?' '+hid+' of them sit in cells with fewer than '+min+' wells, which are not drawn.':'')+' A shade says what the wells in that cell did, not what the intensity alone caused: operator, area and year differ between cells.';
+  $('note').textContent=rows.length+' wells with 3 months of production, proppant and fluid filed, a completion date and at least 1,500 ft of lateral; the same filing errors are left out as on the two charts above.'+(hmC.iso?' Only '+(hmC.iso=='Other'?'the operators not highlighted':hmC.iso)+' is in the cells; the axes and colour scale stay those of all operators. Click the name again to go back.':'')+(hid?' '+hid+' of them sit in cells with fewer than '+min+' wells, which are not drawn.':'')+' A shade says what the wells in that cell did, not what the intensity alone caused: operator, area and year differ between cells.';
   $('tb').innerHTML='<table><tr><th>Proppant, lb/ft</th><th>Fluid, bbl/ft</th><th>Wells</th><th>Average BOE / 1,000 ft</th><th>Median</th></tr>'+shown.slice().sort((a,b)=>a.i-b.i||a.j-b.j).map(c=>'<tr><td>'+f0(c.i*dx)+' to '+f0((c.i+1)*dx)+'</td><td>'+c.j*dy+' to '+(c.j+1)*dy+'</td><td>'+c.n+'</td><td>'+f0(c.v)+'</td><td>'+f0(c.md)+'</td></tr>').join('')+'</table>'}
-document.getElementById('hmfm').onchange=e=>{hmFm=e.target.value;cyGrid()};document.getElementById('hmop').onchange=e=>{hmOp=e.target.value;cyGrid()};
+document.getElementById('hmfm').onchange=e=>{hmFm=e.target.value;cyGrid()};document.getElementById('hmdots').onchange=cyGrid;
 document.getElementById('hmbin').onchange=cyGrid;document.getElementById('hmmin').onchange=cyGrid;
 /* all the charts share one span of completion years; the timeline stays at the bottom of the window while any of them is on screen */
 const cyCards=['cyc','sdc','ltc','ppc','flc','hmc'].map(i=>document.getElementById(i).closest('.card')),cyWrap=document.createElement('div');cyCards[0].before(cyWrap);cyWrap.append(...cyCards);
