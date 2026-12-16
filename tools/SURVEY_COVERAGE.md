@@ -1,4 +1,4 @@
-# PRB survey coverage (generated 2026-12-15 by tools/survey_coverage.py)
+# PRB survey coverage (generated 2026-12-16 by tools/survey_coverage.py)
 
 3866 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
 
