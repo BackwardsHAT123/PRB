@@ -187,7 +187,7 @@ const CY_ST=[['Slickwater',d3.symbolCircle],['Slickwater + gel/crosslink',d3.sym
 const cyStyle=w=>w.fk=='Hybrid'||w.fk=='Mentions both'?'Slickwater + gel/crosslink':w.fk;
 const CY_OPS=d3.rollups(ALL,a=>a.length,w=>w.op).sort((a,b)=>b[1]-a[1]);
 /* Ballard is always the same medium blue; up to five operators are highlighted, the rest grey. cyHl null = the defaults. Same colours as the map. */
-const CY_BAL='Ballard Petroleum',CY_BLUE='#2f7ed8',CY_PAL=['#e34948','#eda100','#008300','#9b45b5','#e87ba4'],CY_PREF={Continental:'#e34948',Anschutz:'#eda100',Devon:'#008300',EOG:'#9b45b5'};
+const CY_BAL='Ballard Petroleum',CY_BLUE='#3d96f7',CY_PAL=['#e34948','#eda100','#008300','#9b45b5','#e87ba4'],CY_PREF={Continental:'#e34948',Anschutz:'#eda100',Devon:'#008300',EOG:'#9b45b5'};
 let cyHl=null,cyPickOpen=null;
 const cyDefault=()=>[CY_BAL,...CY_OPS.map(x=>x[0]).filter(n=>n!=CY_BAL).slice(0,4)];
 const cyNames=()=>cyHl?[...cyHl]:opSel.size&&opSel.size<=5?[...opSel]:cyDefault();
@@ -213,7 +213,7 @@ function cyPanel(box,rows,years,ymax,col,title,shapeOf,C){
     if(!a.length)return;const mean=d3.mean(a,w=>w.bpf),top=y(Math.min(mean,ymax)),bw=x.bandwidth(),r=Math.min(4,bw/2,y(0)-top),x0=x(yr);
     s.append('path').attr('class','cybar').attr('d','M'+x0+','+y(0)+'V'+(top+r)+'Q'+x0+','+top+' '+(x0+r)+','+top+'H'+(x0+bw-r)+'Q'+(x0+bw)+','+top+' '+(x0+bw)+','+(top+r)+'V'+y(0)+'Z')
      .attr('fill','var(--cds-chart-muted)').attr('fill-opacity',a.length<5?.18:.38).on('pointermove',e=>show(e,'<b>'+yr+'</b><br>Average '+fv(mean)+' '+M.u+'<br>Median '+fv(d3.median(a,w=>w.bpf))+' '+M.u+'<br>'+a.length+' wells')).on('pointerleave',hide)});
-  const sym=d3.symbol().size(wd<520?22:34),order=rows.slice().sort((a,b)=>col.has(a.op)-col.has(b.op));
+  const sym=d3.symbol().size(wd<520?23.8:36.8),order=rows.slice().sort((a,b)=>col.has(a.op)-col.has(b.op));
   s.selectAll('path.cypt').data(order).join('path').attr('class','cypt').attr('d',w=>sym.type(shapeOf(w))())
    .attr('transform',w=>'translate('+(x(w.cy)+x.bandwidth()*(.12+.76*cyHash(w.api)))+','+y(Math.min(w.bpf,ymax))+')')
    .attr('fill',w=>col.get(w.op)||'var(--cds-chart-axis)').attr('fill-opacity',w=>cyIso&&(col.has(w.op)?w.op:'Other')!=cyIso?.06:col.has(w.op)?.85:.5)
