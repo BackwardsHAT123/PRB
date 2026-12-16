@@ -272,6 +272,21 @@ def refresh_oil():
     return changed
 
 
+def refresh_completion_year():
+    """cy = year of the state completion date (the map's cd), for the by-year chart; yr on the page is the first-oil year."""
+    cd = {w["a"]: w.get("cd") or "" for w in map_wells()}
+    s, m, D = read_page()
+    changed = 0
+    for w in D["wells"]:
+        y = cd.get(w["api"], "")[-4:]
+        if y.isdigit() and w.get("cy") != int(y):
+            w["cy"] = int(y)
+            changed += 1
+    if changed:
+        write_page(s, m, D)
+    log(f"completion year set for {changed} wells on the page")
+
+
 def process(n, added):
     todo = queue()
     log(f"{len(todo)} wells in the queue; doing up to {n}")
@@ -326,6 +341,7 @@ def main():
     added = []
     ok = process(n, added)
     sync_csv(added, refresh_oil())
+    refresh_completion_year()
     log(f"{len(queue())} wells left in the queue; {len(read_page()[2]['wells'])} on the page")
     sys.exit(0 if ok else 2)
 
