@@ -986,7 +986,7 @@ const g=L.layerGroup().addTo(map);
 function fill(id,key){const s=document.getElementById(id),c={};D.forEach(d=>c[d[key]]=(c[d[key]]||0)+1);const vs=Object.keys(c).sort(key=='oc'||key=='r'?(a,b)=>c[b]-c[a]||a.localeCompare(b):undefined);s.innerHTML='<option value="">All</option>'+vs.map(v=>`<option value="${v}">${v}${key=='oc'||key=='r'?' ('+c[v]+')':''}</option>`).join('')}
 fill('ct','cty');fill('fmf','r');fill('op','oc');
 /* operator highlight: up to five, each in its own colour (over whatever "Color by" shows). Ballard is always the same medium blue, here and when colouring by operator. */
-const BAL='Ballard Petroleum',BALC='#2f7ed8',HLPAL=['#e34948','#eda100','#008300','#9b45b5','#e87ba4'],HLPREF={Continental:'#e34948',Anschutz:'#eda100',Devon:'#008300',EOG:'#9b45b5'};
+const BAL='Ballard Petroleum',BALC='#3d96f7',HLPAL=['#e34948','#eda100','#008300','#9b45b5','#e87ba4'],HLPREF={Continental:'#e34948',Anschutz:'#eda100',Devon:'#008300',EOG:'#9b45b5'};
 const hlSel=new Map();   /* operator -> colour, in the order ticked */
 const hlColor=o=>{const used=[...hlSel.values()];return o==BAL?BALC:HLPREF[o]&&!used.includes(HLPREF[o])?HLPREF[o]:HLPAL.find(c=>!used.includes(c))};
 (function(){const c={};D.forEach(d=>c[d.oc]=(c[d.oc]||0)+1);const vs=Object.keys(c).sort((a,b)=>(b==BAL)-(a==BAL)||c[b]-c[a]||a.localeCompare(b));
