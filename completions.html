@@ -437,6 +437,11 @@ document.getElementById('rdfm').onchange=e=>{rdFm=e.target.value;cyRadar()};docu
 /* all the charts share one span of completion years; the timeline stays at the bottom of the window while any of them is on screen */
 const cyCards=['cyc','sdc','ltc','ppc','flc','hmc','rdc'].map(i=>document.getElementById(i).closest('.card')),cyWrap=document.createElement('div');cyCards[0].before(cyWrap);cyWrap.append(...cyCards);
 const cyRow=document.createElement('div');cyRow.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));column-gap:12px';cyCards[5].before(cyRow);cyRow.append(cyCards[5],cyCards[6]);
+/* side by side, pad whichever header is shorter so both charts start at the same height; redone whenever a header changes size */
+const cyPair=['hmc','rdc'].map(i=>document.getElementById(i));
+function cyAlign(){cyPair.forEach(c=>c.style.paddingTop='');if(cyCards[5].offsetTop!=cyCards[6].offsetTop)return;
+  const [a,b]=cyPair.map(c=>c.getBoundingClientRect().top);if(a!=b)cyPair[a<b?0:1].style.paddingTop=Math.abs(a-b)+'px'}
+const cyWatch=new ResizeObserver(cyAlign);cyPair.forEach(c=>{for(let e=c.previousElementSibling;e;e=e.previousElementSibling)cyWatch.observe(e)});cyWatch.observe(cyRow);
 const cyTl=cyTimeline(cyRow,()=>cyChart());
 let cySpan=null;
 const cyBoe=cyMake('lt',{scatter:true,fm:'Niobrara',iso:null,m:()=>({ok:w=>w.b3,v:w=>w.b3/w.len*1000,u:'BOE per 1,000 ft',unit:'BOE / 1,000 ft',dec:',.0f',aria:'First 3 months BOE per 1,000 ft of lateral',total:w=>f0(w.b3)+' BOE in 3 months',
