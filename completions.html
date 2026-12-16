@@ -101,6 +101,10 @@ h1,.px-title{font:700 clamp(24px,3.4vw,30px)/1.15 var(--font-anthropic-sans)!imp
 <div id="hmop" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
 <div id="hmlg" style="font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
 <div id="hmc"></div><p class="note" id="hmnote"></p><details><summary style="font-size:12.5px;cursor:pointer">Cells as a table</summary><div class="scroll" id="hmtb"></div></details></div>
+<div class="card" style="margin-bottom:12px"><h2>Operator profile against the formation average</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12.5px"><label>Formation <select id="rdfm"></select></label><label>Operator <select id="rdop"></select></label></div>
+<div id="rdlg" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
+<div id="rdc"></div><p class="note" id="rdnote"></p><details><summary style="font-size:12.5px;cursor:pointer">Figures as a table</summary><div class="scroll" id="rdtb"></div></details></div>
 <div class="grid2"><div class="card"><h2>Sand per lateral foot, by operator (median, lb/ft)</h2><div id="c1"></div></div>
 <div class="card"><h2>Stages and stage spacing</h2><div id="c2"></div></div></div>
 <div class="grid2"><div class="card"><h2>Fluid system (wells)</h2><div id="c3"></div><p class="note">Hybrid / "mentions both" = slickwater plus gel or crosslink appear in the filing; the split is not stated at well level.</p></div>
@@ -369,13 +373,60 @@ function cyGrid(){const $=x=>document.getElementById('hm'+x),span=cySpan,X=CY_PR
   $('tb').innerHTML='<table><tr><th>Proppant, lb/ft</th><th>Fluid, bbl/ft</th><th>Wells</th><th>Average BOE / 1,000 ft</th><th>Median</th></tr>'+shown.slice().sort((a,b)=>a.i-b.i||a.j-b.j).map(c=>'<tr><td>'+f0(Math.max(0,(c.i-.5)*dx))+' to '+f0((c.i+.5)*dx)+'</td><td>'+c.j*dy+' to '+(c.j+1)*dy+'</td><td>'+c.n+'</td><td>'+f0(c.v)+'</td><td>'+f0(c.md)+'</td></tr>').join('')+'</table>'}
 document.getElementById('hmfm').onchange=e=>{hmFm=e.target.value;cyGrid()};document.getElementById('hmdots').onchange=cyGrid;
 document.getElementById('hmbin').onchange=cyGrid;document.getElementById('hmmin').onchange=cyGrid;
+/* radar: five measures per well; dashed = formation average over every operator, then operator averages, or one operator's average and wells */
+const RD_AX=[{n:'3-month BOE per 1,000 ft',u:'',v:w=>w.b3/w.len*1000,f:d3.format(',.0f')},{n:'Lateral length',u:' ft',v:w=>w.len,f:d3.format(',.0f')},{n:'Proppant',u:' lb/ft',v:CY_PROP.v,f:d3.format(',.0f')},{n:'Fluid',u:' bbl/ft',v:CY_FLUID.v,f:d3.format(',.1f')},{n:'Stages',u:'',v:w=>w.stages,f:d3.format(',.0f')}];
+const rdC={iso:null};let rdFm='Niobrara',rdOp='*';
+function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_PROP,Y=CY_FLUID;
+  const ok=w=>w.cy&&w.len>=1500&&w.b3&&w.sand&&w.fluid_bbl&&w.stages>=5&&w.stages<=150&&!w.flag&&X.v(w)>=X.lo&&X.v(w)<=X.hi&&Y.v(w)>=Y.lo&&Y.v(w)<=Y.hi&&span&&w.cy>=span[0]&&w.cy<=span[1];
+  const every=ALL.filter(ok),shownW=W.filter(ok),fms=d3.rollups(every,a=>a.length,w=>w.fm).sort((a,b)=>b[1]-a[1]),fm=fms.some(f=>f[0]==rdFm)?rdFm:(fms[0]||[''])[0];
+  $('fm').innerHTML=fms.map(([k,n])=>'<option value="'+k+'">'+k+' ('+n+')</option>').join('');$('fm').value=fm;
+  const all=every.filter(w=>w.fm==fm),inFm=shownW.filter(w=>w.fm==fm),opn=d3.rollups(inFm,a=>a.length,w=>w.op).sort((a,b)=>b[1]-a[1]),op=opn.some(o=>o[0]==rdOp)?rdOp:'*';
+  $('op').innerHTML='<option value="*">All operators</option>'+opn.map(([k,n])=>'<option value="'+k.replace(/"/g,'&quot;')+'">'+k+' ('+n+')</option>').join('');$('op').value=op;
+  const box=$('c'),lg=$('lg');box.innerHTML='';
+  if(!inFm.length){box.innerHTML='<div class="note">No wells with all five figures for this selection.</div>';lg.innerHTML='';$('note').textContent='';$('tb').innerHTML='';return}
+  const col=cyColors(),avg=a=>RD_AX.map(x=>d3.mean(a,x.v)),base=avg(all),one=op!='*',oc=col.get(op)||'#eb6834';
+  const dash='<span><svg width="26" height="10" style="vertical-align:-1px;margin-right:4px" aria-hidden="true"><line x1="0" x2="26" y1="5" y2="5" stroke="var(--color-fg)" stroke-width="2" stroke-dasharray="6 4"/></svg>'+fm+' average, all operators ('+all.length+' wells)</span>';
+  if(one)lg.innerHTML=dash+'<span style="color:'+oc+';font-weight:600">&#9473; '+op+' average</span><span><span style="color:'+oc+';opacity:.5">&#9472;</span> each of its wells</span>';
+  else{cyLegend(lg,'rd',rdC,inFm,col,'',cyRadar);lg.insertAdjacentHTML('afterbegin',dash)}
+  const max=RD_AX.map((x,i)=>d3.nice(0,Math.max(d3.quantile(all.map(x.v).sort(d3.ascending),.98),base[i],one?d3.mean(inFm.filter(w=>w.op==op),x.v):0),4)[1]);
+  const d=document.createElement('div');d.style.cssText='position:relative;min-width:0';box.appendChild(d);
+  const wd=Math.max(d.clientWidth,320),narrow=wd<600,R=Math.max(90,Math.min(250,wd/2-(narrow?62:150))),cx=wd/2,cy0=R+44,h=cy0+R*.81+52;
+  const ang=i=>-Math.PI/2+i*2*Math.PI/5,pt=(i,t)=>[cx+Math.cos(ang(i))*R*t,cy0+Math.sin(ang(i))*R*t],path=v=>'M'+v.map((q,i)=>pt(i,Math.max(0,Math.min(1,q/max[i])))).join('L')+'Z';
+  const s=d3.select(d).append('svg').attr('width',wd).attr('height',h).style('display','block').attr('role','img').attr('aria-label','Radar plot of operator averages against the '+fm+' average');
+  [.25,.5,.75,1].forEach(t=>s.append('path').attr('d','M'+RD_AX.map((x,i)=>pt(i,t)).join('L')+'Z').attr('fill','none').attr('stroke','var(--cds-chart-grid)'));
+  RD_AX.forEach((x,i)=>{const [ex,ey]=pt(i,1),c=Math.cos(ang(i)),anchor=Math.abs(c)<.2?'middle':c>0?'start':'end',[lx,ly]=pt(i,1+16/R);
+    s.append('line').attr('x1',cx).attr('y1',cy0).attr('x2',ex).attr('y2',ey).attr('stroke','var(--cds-chart-grid)');
+    const ty=i==0?ly-14:ly+4;s.append('text').attr('x',lx).attr('y',ty).attr('text-anchor',anchor).attr('font-size',narrow?10.5:12.5).attr('font-weight',600).text(narrow&&i==0?'BOE/1,000 ft':x.n);
+    s.append('text').attr('x',lx).attr('y',ty+14).attr('text-anchor',anchor).attr('font-size',narrow?10:11).attr('fill','var(--color-fg-muted)').text('rim '+d3.format(',')(max[i])+x.u)});
+  const tip=document.createElement('div');tip.style.cssText='position:absolute;display:none;pointer-events:none;z-index:5;font-size:12px;line-height:1.45;padding:6px 8px;border:1px solid var(--hairline);border-radius:6px;background:var(--color-panel);color:var(--color-fg);white-space:nowrap';d.appendChild(tip);
+  const hover=(sel,head,vals,c)=>sel.on('pointermove',function(e){d3.select(this.previousSibling).attr('stroke-width',3.5).attr('stroke-opacity',1);
+      tip.innerHTML='<b'+(c?' style="color:'+c+'"':'')+'>'+head+'</b>'+RD_AX.map((x,i)=>'<br>'+x.n+': '+x.f(vals[i])+x.u+' <span style="color:var(--color-fg-muted)">(avg '+x.f(base[i])+')</span>').join('');tip.style.display='block';
+      const r=d.getBoundingClientRect(),px=e.clientX-r.left,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>wd?px-14-tw:px+14)+'px';tip.style.top=Math.max(0,e.clientY-r.top-20)+'px'})
+    .on('pointerleave',function(){const l=d3.select(this.previousSibling);l.attr('stroke-width',l.attr('data-w')).attr('stroke-opacity',l.attr('data-o'));tip.style.display='none'});
+  /* every outline is a thin visible line followed by a wider invisible one that takes the pointer */
+  const line=(vals,c,w,o,head,tc)=>{const p=path(vals);s.append('path').attr('class','rdline').attr('d',p).attr('fill','none').attr('stroke',c).attr('stroke-width',w).attr('stroke-opacity',o).attr('data-w',w).attr('data-o',o).attr('stroke-linejoin','round');
+    hover(s.append('path').attr('d',p).attr('fill','none').attr('stroke','transparent').attr('stroke-width',9).style('pointer-events','stroke'),head,vals,tc)};
+  const formation=()=>{s.append('path').attr('class','rdavg').attr('d',path(base)).attr('fill','none').attr('stroke','var(--color-fg)').attr('stroke-width',2.5).attr('stroke-dasharray','8 5');
+    hover(s.append('path').attr('d',path(base)).attr('fill','none').attr('stroke','transparent').attr('stroke-width',9).style('pointer-events','stroke'),fm+' average, '+all.length+' wells',base)};
+  let table;
+  if(one){const a=inFm.filter(w=>w.op==op);
+    a.forEach(w=>line(RD_AX.map(x=>x.v(w)),oc,1,a.length>60?.28:.45,w.name+' · '+w.cy,oc));
+    formation();const m=avg(a);line(m,oc,3.5,1,op+' average, '+a.length+' wells',oc);
+    table=[[op+' average',a.length,m],...a.slice().sort((p,q)=>q.b3/q.len-p.b3/p.len).map(w=>[w.name+' ('+w.cy+')',1,RD_AX.map(x=>x.v(w))])]}
+  else{const g=d3.groups(inFm,w=>w.op).map(([k,a])=>({k,n:a.length,m:avg(a),key:col.has(k)?k:'Other'})),dim=o=>rdC.iso&&o.key!=rdC.iso;
+    g.filter(o=>o.key=='Other').forEach(o=>line(o.m,'var(--cds-chart-axis)',1,dim(o)?.08:.55,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),null));
+    formation();g.filter(o=>o.key!='Other').sort((a,b)=>b.n-a.n).forEach(o=>line(o.m,col.get(o.k),2.5,dim(o)?.08:1,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),col.get(o.k)));
+    table=g.sort((a,b)=>b.n-a.n).map(o=>[o.k,o.n,o.m])}
+  $('note').textContent='Each leg has its own scale, from 0 at the centre to the value shown at the rim; values past the rim are drawn on it. Only wells with all five figures, a completion date, at least 1,500 ft of lateral and 5 to 150 stages are used, and the same filing errors are left out as above. The dashed average covers every operator in the formation for the years on the timeline. Further out means more, not necessarily better.';
+  $('tb').innerHTML='<table><tr><th>'+(one?'Well':'Operator')+'</th><th>Wells</th>'+RD_AX.map(x=>'<th>'+x.n+x.u.replace(' ',', ')+'</th>').join('')+'</tr>'+[[fm+' average',all.length,base],...table].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td>'+r[2].map((v,i)=>'<td>'+RD_AX[i].f(v)+'</td>').join('')+'</tr>').join('')+'</table>'}
+document.getElementById('rdfm').onchange=e=>{rdFm=e.target.value;cyRadar()};document.getElementById('rdop').onchange=e=>{rdOp=e.target.value;cyRadar()};
 /* all the charts share one span of completion years; the timeline stays at the bottom of the window while any of them is on screen */
-const cyCards=['cyc','sdc','ltc','ppc','flc','hmc'].map(i=>document.getElementById(i).closest('.card')),cyWrap=document.createElement('div');cyCards[0].before(cyWrap);cyWrap.append(...cyCards);
-const cyTl=cyTimeline(cyCards[5],()=>cyChart());
+const cyCards=['cyc','sdc','ltc','ppc','flc','hmc','rdc'].map(i=>document.getElementById(i).closest('.card')),cyWrap=document.createElement('div');cyCards[0].before(cyWrap);cyWrap.append(...cyCards);
+const cyTl=cyTimeline(cyCards[6],()=>cyChart());
 let cySpan=null;
 const cyBoe=cyMake('lt',{scatter:true,fm:'Niobrara',iso:null,m:()=>({ok:w=>w.b3,v:w=>w.b3/w.len*1000,u:'BOE per 1,000 ft',unit:'BOE / 1,000 ft',dec:',.0f',aria:'First 3 months BOE per 1,000 ft of lateral',total:w=>f0(w.b3)+' BOE in 3 months',
    need:'3 months of production, a completion date and at least 1,500 ft of lateral. BOE = oil + gas / 6; a first month under 10 producing days adds a 4th month',none:'No wells with 3 months of production, a completion date and a lateral length for this selection.'})});
-function cyChart(){const oil=CY_OIL[cyPeriod],ex=d3.extent(ALL.filter(w=>w.cy&&w.len>=1500&&(oil.ok(w)||w.ppf&&!w.flag||w.b3)),w=>w.cy);cySpan=cyTl.set(ex[0]==null?null:ex);if(cySpan){cyOil();cySand();cyBoe();cyProp();cyFluid();cyGrid()}}
+function cyChart(){const oil=CY_OIL[cyPeriod],ex=d3.extent(ALL.filter(w=>w.cy&&w.len>=1500&&(oil.ok(w)||w.ppf&&!w.flag||w.b3)),w=>w.cy);cySpan=cyTl.set(ex[0]==null?null:ex);if(cySpan){cyOil();cySand();cyBoe();cyProp();cyFluid();cyGrid();cyRadar()}}
 document.querySelectorAll('input[name=cyper]').forEach(r=>r.onchange=()=>{cyPeriod=r.value;document.getElementById('cyh').textContent='First '+(r.value=='30'?'30 days':'12 month')+' oil per lateral foot, by completion year';cyChart()});
 
 let YD=[2012,2025];
