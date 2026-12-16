@@ -272,19 +272,41 @@ def refresh_oil():
     return changed
 
 
-def refresh_completion_year():
-    """cy = year of the state completion date (the map's cd), for the by-year chart; yr on the page is the first-oil year."""
+def first_30_days(p):
+    """Oil in the first 30 producing days, from monthly data: months from first oil until 30 producing days, scaled to 30."""
+    if not p or p.get("none"):
+        return None
+    o, d = p["o"], p.get("d") or []
+    k = next((j for j, v in enumerate(o) if v and v > 0), None)
+    if k is None:
+        return None
+    oil = days = 0
+    for j in range(k, min(k + 4, len(o))):
+        if j >= len(d) or d[j] is None:
+            return None
+        oil, days = oil + (o[j] or 0), days + d[j]
+        if days >= 30:
+            return round(oil * 30 / days)
+    return None
+
+
+def refresh_chart_fields():
+    """For the by-year charts: cy = year of the state completion date (the map's cd; yr on the page is the first-oil year),
+    o30 = oil in the first 30 producing days (no state requests)."""
     cd = {w["a"]: w.get("cd") or "" for w in map_wells()}
+    prod = load_json(os.path.join(R, "data", "production.json"), {})
     s, m, D = read_page()
     changed = 0
     for w in D["wells"]:
         y = cd.get(w["api"], "")[-4:]
-        if y.isdigit() and w.get("cy") != int(y):
-            w["cy"] = int(y)
+        new = {"cy": int(y) if y.isdigit() else w.get("cy"), "o30": first_30_days(prod.get(w["api"])) or w.get("o30")}
+        new = {k: v for k, v in new.items() if v and w.get(k) != v}
+        if new:
+            w.update(new)
             changed += 1
     if changed:
         write_page(s, m, D)
-    log(f"completion year set for {changed} wells on the page")
+    log(f"chart fields updated for {changed} wells on the page")
 
 
 def process(n, added):
@@ -341,7 +363,7 @@ def main():
     added = []
     ok = process(n, added)
     sync_csv(added, refresh_oil())
-    refresh_completion_year()
+    refresh_chart_fields()
     log(f"{len(queue())} wells left in the queue; {len(read_page()[2]['wells'])} on the page")
     sys.exit(0 if ok else 2)
 
