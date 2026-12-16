@@ -390,7 +390,7 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
   else{cyLegend(lg,'rd',rdC,inFm,col,'',cyRadar);lg.insertAdjacentHTML('afterbegin',dash)}
   const max=RD_AX.map((x,i)=>d3.nice(0,Math.max(d3.quantile(all.map(x.v).sort(d3.ascending),.98),base[i],one?d3.mean(inFm.filter(w=>w.op==op),x.v):0),4)[1]);
   const d=document.createElement('div');d.style.cssText='position:relative;min-width:0';box.appendChild(d);
-  const wd=Math.max(d.clientWidth,320),narrow=wd<600,R=Math.max(90,Math.min(250,wd/2-(narrow?62:150))),cx=wd/2,cy0=R+44,h=cy0+R*.81+52;
+  const wd=Math.max(d.clientWidth,320),narrow=wd<480,R=Math.max(90,Math.min(250,wd/2-(narrow?62:100))),cx=wd/2,cy0=R+44,h=cy0+R*.81+52;
   const ang=i=>-Math.PI/2+i*2*Math.PI/5,pt=(i,t)=>[cx+Math.cos(ang(i))*R*t,cy0+Math.sin(ang(i))*R*t],path=v=>'M'+v.map((q,i)=>pt(i,Math.max(0,Math.min(1,q/max[i])))).join('L')+'Z';
   const s=d3.select(d).append('svg').attr('width',wd).attr('height',h).style('display','block').attr('role','img').attr('aria-label','Radar plot of operator averages against the '+fm+' average');
   [.25,.5,.75,1].forEach(t=>s.append('path').attr('d','M'+RD_AX.map((x,i)=>pt(i,t)).join('L')+'Z').attr('fill','none').attr('stroke','var(--cds-chart-grid)'));
@@ -404,25 +404,26 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
       const r=d.getBoundingClientRect(),px=e.clientX-r.left,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>wd?px-14-tw:px+14)+'px';tip.style.top=Math.max(0,e.clientY-r.top-20)+'px'})
     .on('pointerleave',function(){const l=d3.select(this.previousSibling);l.attr('stroke-width',l.attr('data-w')).attr('stroke-opacity',l.attr('data-o'));tip.style.display='none'});
   /* every outline is a thin visible line followed by a wider invisible one that takes the pointer */
-  const line=(vals,c,w,o,head,tc)=>{const p=path(vals);s.append('path').attr('class','rdline').attr('d',p).attr('fill','none').attr('stroke',c).attr('stroke-width',w).attr('stroke-opacity',o).attr('data-w',w).attr('data-o',o).attr('stroke-linejoin','round');
+  const line=(vals,c,w,o,head,tc,fo=0)=>{const p=path(vals);s.append('path').attr('class','rdline').attr('d',p).attr('fill',fo?c:'none').attr('fill-opacity',fo).attr('stroke',c).attr('stroke-width',w).attr('stroke-opacity',o).attr('data-w',w).attr('data-o',o).attr('stroke-linejoin','round');
     hover(s.append('path').attr('d',p).attr('fill','none').attr('stroke','transparent').attr('stroke-width',9).style('pointer-events','stroke'),head,vals,tc)};
   const formation=()=>{s.append('path').attr('class','rdavg').attr('d',path(base)).attr('fill','none').attr('stroke','var(--color-fg)').attr('stroke-width',2.5).attr('stroke-dasharray','8 5');
     hover(s.append('path').attr('d',path(base)).attr('fill','none').attr('stroke','transparent').attr('stroke-width',9).style('pointer-events','stroke'),fm+' average, '+all.length+' wells',base)};
   let table;
   if(one){const a=inFm.filter(w=>w.op==op);
     a.forEach(w=>line(RD_AX.map(x=>x.v(w)),oc,1,a.length>60?.28:.45,w.name+' · '+w.cy,oc));
-    formation();const m=avg(a);line(m,oc,3.5,1,op+' average, '+a.length+' wells',oc);
+    formation();const m=avg(a);line(m,oc,3.5,1,op+' average, '+a.length+' wells',oc,.22);
     table=[[op+' average',a.length,m],...a.slice().sort((p,q)=>q.b3/q.len-p.b3/p.len).map(w=>[w.name+' ('+w.cy+')',1,RD_AX.map(x=>x.v(w))])]}
   else{const g=d3.groups(inFm,w=>w.op).map(([k,a])=>({k,n:a.length,m:avg(a),key:col.has(k)?k:'Other'})),dim=o=>rdC.iso&&o.key!=rdC.iso;
-    g.filter(o=>o.key=='Other').forEach(o=>line(o.m,'var(--cds-chart-axis)',1,dim(o)?.08:.55,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),null));
-    formation();g.filter(o=>o.key!='Other').sort((a,b)=>b.n-a.n).forEach(o=>line(o.m,col.get(o.k),2.5,dim(o)?.08:1,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),col.get(o.k)));
+    g.filter(o=>o.key=='Other').forEach(o=>line(o.m,'var(--cds-chart-axis)',1,dim(o)?.08:.55,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),null,dim(o)?0:.025));
+    formation();g.filter(o=>o.key!='Other').sort((a,b)=>b.n-a.n).forEach(o=>line(o.m,col.get(o.k),2.5,dim(o)?.08:1,o.k+' average, '+o.n+' well'+(o.n>1?'s':''),col.get(o.k),dim(o)?0:rdC.iso?.28:.12));
     table=g.sort((a,b)=>b.n-a.n).map(o=>[o.k,o.n,o.m])}
   $('note').textContent='Each leg has its own scale, from 0 at the centre to the value shown at the rim; values past the rim are drawn on it. Only wells with all five figures, a completion date, at least 1,500 ft of lateral and 5 to 150 stages are used, and the same filing errors are left out as above. The dashed average covers every operator in the formation for the years on the timeline. Further out means more, not necessarily better.';
   $('tb').innerHTML='<table><tr><th>'+(one?'Well':'Operator')+'</th><th>Wells</th>'+RD_AX.map(x=>'<th>'+x.n+x.u.replace(' ',', ')+'</th>').join('')+'</tr>'+[[fm+' average',all.length,base],...table].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td>'+r[2].map((v,i)=>'<td>'+RD_AX[i].f(v)+'</td>').join('')+'</tr>').join('')+'</table>'}
 document.getElementById('rdfm').onchange=e=>{rdFm=e.target.value;cyRadar()};document.getElementById('rdop').onchange=e=>{rdOp=e.target.value;cyRadar()};
 /* all the charts share one span of completion years; the timeline stays at the bottom of the window while any of them is on screen */
 const cyCards=['cyc','sdc','ltc','ppc','flc','hmc','rdc'].map(i=>document.getElementById(i).closest('.card')),cyWrap=document.createElement('div');cyCards[0].before(cyWrap);cyWrap.append(...cyCards);
-const cyTl=cyTimeline(cyCards[6],()=>cyChart());
+const cyRow=document.createElement('div');cyRow.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));column-gap:12px';cyCards[5].before(cyRow);cyRow.append(cyCards[5],cyCards[6]);
+const cyTl=cyTimeline(cyRow,()=>cyChart());
 let cySpan=null;
 const cyBoe=cyMake('lt',{scatter:true,fm:'Niobrara',iso:null,m:()=>({ok:w=>w.b3,v:w=>w.b3/w.len*1000,u:'BOE per 1,000 ft',unit:'BOE / 1,000 ft',dec:',.0f',aria:'First 3 months BOE per 1,000 ft of lateral',total:w=>f0(w.b3)+' BOE in 3 months',
    need:'3 months of production, a completion date and at least 1,500 ft of lateral. BOE = oil + gas / 6; a first month under 10 producing days adds a 4th month',none:'No wells with 3 months of production, a completion date and a lateral length for this selection.'})});
