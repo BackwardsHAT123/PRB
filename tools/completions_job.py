@@ -290,16 +290,32 @@ def first_30_days(p):
     return None
 
 
+def first_3_months_boe(p):
+    """Oil + gas/6 over the first 3 months from first oil (4 when the first month had under 10 producing days, as on the dashboard)."""
+    if not p or p.get("none"):
+        return None
+    o, g, d = p["o"], p["g"], p.get("d") or []
+    k = next((j for j, v in enumerate(o) if v and v > 0), None)
+    if k is None:
+        return None
+    n = 4 if k < len(d) and d[k] is not None and d[k] < 10 else 3
+    if len(o) - k < n:
+        return None
+    return round(sum(v or 0 for v in o[k:k + n]) + sum(v or 0 for v in g[k:k + n]) / 6)
+
+
 def refresh_chart_fields():
     """For the by-year charts: cy = year of the state completion date (the map's cd; yr on the page is the first-oil year),
-    o30 = oil in the first 30 producing days (no state requests)."""
+    o30 = oil in the first 30 producing days,
+    b3 = BOE in the first 3 months (no state requests)."""
     cd = {w["a"]: w.get("cd") or "" for w in map_wells()}
     prod = load_json(os.path.join(R, "data", "production.json"), {})
     s, m, D = read_page()
     changed = 0
     for w in D["wells"]:
         y = cd.get(w["api"], "")[-4:]
-        new = {"cy": int(y) if y.isdigit() else w.get("cy"), "o30": first_30_days(prod.get(w["api"])) or w.get("o30")}
+        new = {"cy": int(y) if y.isdigit() else w.get("cy"), "o30": first_30_days(prod.get(w["api"])) or w.get("o30"),
+               "b3": first_3_months_boe(prod.get(w["api"])) or w.get("b3")}
         new = {k: v for k, v in new.items() if v and w.get(k) != v}
         if new:
             w.update(new)
