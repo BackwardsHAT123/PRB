@@ -179,11 +179,15 @@ function drawStage(){const a=sel.value,r=D.stages[a];if(!r)return;STG.length=0;c
    Colour = operator (four at most, the rest grey), shape = fluid system (the completion style filed). cy = year of the state completion date; o30 = oil in the first 30 producing days. ---- */
 const CY_ST=[['Slickwater',d3.symbolCircle],['Slickwater + gel/crosslink',d3.symbolTriangle],['Gel / crosslink',d3.symbolSquare],['Not stated',d3.symbolDiamond]];
 const cyStyle=w=>w.fk=='Hybrid'||w.fk=='Mentions both'?'Slickwater + gel/crosslink':w.fk;
-const CY_TOP=d3.rollups(ALL,a=>a.length,w=>w.op).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
-const cyDark=()=>{const c=d3.color(css('--color-bg').trim());return !!c&&d3.hsl(c).l<.5};
-/* a ticked set of up to four operators gets the four colours (a top-four operator keeps its own); otherwise the four with most wells */
-function cyColors(){const pal=cyDark()?['#3987e5','#d55181','#008300','#c98500']:['#2a78d6','#e34948','#1baf7a','#eda100'],m=new Map(),names=opSel.size&&opSel.size<=4?[...opSel]:CY_TOP;
-  names.forEach(n=>{const i=CY_TOP.indexOf(n);if(i>=0)m.set(n,pal[i])});const free=pal.filter(c=>![...m.values()].includes(c));names.forEach(n=>{if(!m.has(n))m.set(n,free.shift())});return m}
+const CY_OPS=d3.rollups(ALL,a=>a.length,w=>w.op).sort((a,b)=>b[1]-a[1]);
+/* Ballard is always the same medium blue; up to five operators are highlighted, the rest grey. cyHl null = the defaults. Same colours as the map. */
+const CY_BAL='Ballard Petroleum',CY_BLUE='#2f7ed8',CY_PAL=['#e34948','#eda100','#008300','#9b45b5','#e87ba4'],CY_PREF={Continental:'#e34948',Anschutz:'#eda100',Devon:'#008300',EOG:'#9b45b5'};
+let cyHl=null,cyPickOpen=null;
+const cyDefault=()=>[CY_BAL,...CY_OPS.map(x=>x[0]).filter(n=>n!=CY_BAL).slice(0,4)];
+const cyNames=()=>cyHl?[...cyHl]:opSel.size&&opSel.size<=5?[...opSel]:cyDefault();
+function cyColors(){const names=cyNames(),m=new Map();if(names.includes(CY_BAL))m.set(CY_BAL,CY_BLUE);
+  names.forEach(n=>{const c=CY_PREF[n];if(c&&![...m.values()].includes(c))m.set(n,c)});
+  names.forEach(n=>{if(!m.has(n))m.set(n,CY_PAL.find(c=>![...m.values()].includes(c)))});return m}
 const cyHash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return (h%1000)/1000};
 function cyPanel(box,rows,years,ymax,col,title,shapeOf,C){
   const M=C.m(),fv=d3.format(M.dec),cyIso=C.iso;
@@ -217,12 +221,18 @@ function cyMake(id,C){const $=x=>document.getElementById(id+x);
   const fms=d3.rollups(all,a=>a.length,w=>w.fm).sort((a,b)=>b[1]-a[1]),cur=C.fm=='*'||fms.some(f=>f[0]==C.fm)?C.fm:(fms[0]||['*'])[0];
   sel.innerHTML=fms.map(([k,n])=>'<option value="'+k+'">'+k+' ('+n+')</option>').join('')+'<option value="*">All formations shown ('+all.length+')</option>';sel.value=cur;
   const rows=cur=='*'?all:all.filter(w=>w.fm==cur),col=cyColors(),split=$('split').checked;box.innerHTML='';
-  const other=rows.some(w=>!col.has(w.op)),keys=[...col.keys()].filter(k=>rows.some(w=>w.op==k)).concat(other?['Other']:[]);if(C.iso&&!keys.includes(C.iso))C.iso=null;
+  const other=rows.some(w=>!col.has(w.op)),sel5=cyNames(),keys=[...col.keys()].filter(k=>rows.some(w=>w.op==k)).concat(other?['Other']:[]);if(C.iso&&!keys.includes(C.iso))C.iso=null;
   const mark=(t,c)=>'<svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true" style="vertical-align:-1px;margin-right:4px"><path d="'+d3.symbol(t,52)()+'" fill="'+c+'"/></svg>';
   const lg=$('lg');
   lg.innerHTML='<span>Operator:</span>'+keys.map(k=>'<button type="button" class="cyk" data-k="'+k.replace(/"/g,'&quot;')+'" aria-pressed="'+(C.iso==k)+'" style="font:inherit;background:none;color:var(--color-fg);cursor:pointer;padding:2px 9px;border:1px solid '+(C.iso==k?'var(--color-fg)':'var(--color-border-line)')+'">'+mark(d3.symbolCircle,col.get(k)||'var(--cds-chart-axis)')+(k=='Other'?'All others':k)+'</button>').join('')
    +(split?'':'<span style="margin-left:10px">Shape:</span>'+CY_ST.map(([k,t])=>'<span>'+mark(t,'var(--color-fg-muted)')+k+'</span>').join(''))
    +'<span style="margin-left:10px"><i style="display:inline-block;width:12px;height:12px;border-radius:3px 3px 0 0;background:var(--cds-chart-muted);opacity:.5;vertical-align:-1px;margin-right:4px"></i>Bar = year average</span>';
+  const q=v=>v.replace(/"/g,'&quot;');
+  lg.insertAdjacentHTML('beforeend','<details class="cypick" style="margin-left:10px"'+(cyPickOpen==id?' open':'')+'><summary style="cursor:pointer;color:var(--color-fg)">Choose operators ('+sel5.length+' of 5)</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:3px 12px;max-height:190px;overflow:auto;padding:6px 2px;width:min(820px,80vw)">'
+    +CY_OPS.map(([k,n])=>'<label><input type="checkbox" value="'+q(k)+'"'+(sel5.includes(k)?' checked':sel5.length>=5?' disabled':'')+'> '+k+' ('+n+')</label>').join('')+'</div><button type="button" class="cyreset" style="font:inherit;cursor:pointer;padding:2px 10px">Back to the default five</button></details>');
+  const pk=lg.querySelector('.cypick');pk.ontoggle=()=>{if(pk.open)cyPickOpen=id;else if(cyPickOpen==id)cyPickOpen=null};
+  pk.querySelectorAll('input').forEach(c=>c.onchange=()=>{cyPickOpen=id;cyHl=new Set(sel5);c.checked?cyHl.add(c.value):cyHl.delete(c.value);cyChart()});
+  pk.querySelector('.cyreset').onclick=()=>{cyHl=null;cyPickOpen=id;cyChart()};
   lg.querySelectorAll('.cyk').forEach(b=>b.onclick=()=>{C.iso=C.iso==b.dataset.k?null:b.dataset.k;chart()});
   const note=$('note'),tb=$('tb');
   if(!rows.length){box.innerHTML='<div class="note">'+M.none+'</div>';note.textContent='';tb.innerHTML='';return}
