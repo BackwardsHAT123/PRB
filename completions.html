@@ -336,7 +336,7 @@ function cyGrid(){const $=x=>document.getElementById('hm'+x),span=cySpan,X=CY_PR
   const col=cyColors();cyLegend($('op'),'hm',hmC,inFm,col,'',cyGrid);
   const rows=hmC.iso?inFm.filter(w=>(col.has(w.op)?w.op:'Other')==hmC.iso):inFm;
   const box=$('c');box.innerHTML='';
-  const bins=list=>d3.groups(list,w=>Math.floor(X.v(w)/dx)+'|'+Math.floor(Y.v(w)/dy)).map(([k,a])=>{const [i,j]=k.split('|').map(Number),v=a.map(w=>w.b3/w.len*1000);return {i,j,n:a.length,v:d3.mean(v),md:d3.median(v),ops:d3.rollups(a,b=>b.length,w=>w.op).sort((p,q)=>q[1]-p[1])}});
+  const bins=list=>d3.groups(list,w=>Math.floor(X.v(w)/dx+.5)+'|'+Math.floor(Y.v(w)/dy)).map(([k,a])=>{const [i,j]=k.split('|').map(Number),v=a.map(w=>w.b3/w.len*1000);return {i,j,n:a.length,v:d3.mean(v),md:d3.median(v),ops:d3.rollups(a,b=>b.length,w=>w.op).sort((p,q)=>q[1]-p[1])}});
   /* axes and colour scale come from every operator in the formation, so isolating one does not move them */
   const base=bins(inFm).filter(c=>c.n>=min),cells=bins(rows),shown=cells.filter(c=>c.n>=min);
   if(!base.length){box.innerHTML='<div class="note">No cells with enough wells for this selection.</div>';$('lg').textContent='';$('note').textContent='';$('tb').innerHTML='';return}
@@ -346,27 +346,27 @@ function cyGrid(){const $=x=>document.getElementById('hm'+x),span=cySpan,X=CY_PR
   $('lg').innerHTML='Average BOE per 1,000 ft in 3 months: <b>'+f0(lo)+' or less</b> <span style="display:inline-block;width:180px;height:12px;vertical-align:-2px;border-radius:3px;background:linear-gradient(90deg,'+d3.range(0,1.01,.1).map(ramp).join(',')+')"></span> <b>'+f0(hi)+' or more</b>. The number in a cell is its well count; dots are the highlighted operators\' wells.';
   const d=document.createElement('div');d.style.cssText='position:relative;min-width:0';box.appendChild(d);
   const wd=Math.max(d.clientWidth,320),m={l:42,r:20,t:14,b:36},xe=d3.extent(base,c=>c.i),ye=d3.extent(base,c=>c.j),nx=xe[1]-xe[0]+1,ny=ye[1]-ye[0]+1,h=Math.max(220,Math.min(520,ny*(fine?28:44)))+m.t+m.b;
-  const x=d3.scaleLinear([xe[0]*dx,(xe[1]+1)*dx],[m.l,wd-m.r]),y=d3.scaleLinear([ye[0]*dy,(ye[1]+1)*dy],[h-m.b,m.t]),cw=(wd-m.l-m.r)/nx,ch=(h-m.t-m.b)/ny;
+  const x=d3.scaleLinear([(xe[0]-.5)*dx,(xe[1]+.5)*dx],[m.l,wd-m.r]),y=d3.scaleLinear([ye[0]*dy,(ye[1]+1)*dy],[h-m.b,m.t]),cw=(wd-m.l-m.r)/nx,ch=(h-m.t-m.b)/ny;
   const s=d3.select(d).append('svg').attr('width',wd).attr('height',h).style('display','block').attr('role','img').attr('aria-label','Fluid intensity against proppant intensity, cells shaded by first 3 months BOE per 1,000 ft');
-  s.append('g').attr('transform','translate(0,'+(h-m.b)+')').call(d3.axisBottom(x).tickValues(d3.range(xe[0],xe[1]+2,Math.ceil(nx/(wd/60))||1).map(i=>i*dx)).tickFormat(f0));
+  s.append('g').attr('transform','translate(0,'+(h-m.b)+')').call(d3.axisBottom(x).tickValues(d3.range(xe[0],xe[1]+1,Math.ceil(nx/(wd/60))||1).map(i=>i*dx)).tickFormat(f0));
   s.append('g').attr('transform','translate('+m.l+',0)').call(d3.axisLeft(y).tickValues(d3.range(ye[0],ye[1]+2,Math.ceil(ny/12)||1).map(j=>j*dy)).tickFormat(f0));
   s.append('text').attr('x',wd-m.r).attr('y',h-3).attr('text-anchor','end').attr('font-size',11).attr('fill','var(--color-fg-muted)').text(X.title);
   s.append('text').attr('x',2).attr('y',9).attr('font-size',11).attr('fill','var(--color-fg-muted)').text('Fluid, bbl/ft');
   const tip=document.createElement('div');tip.style.cssText='position:absolute;display:none;pointer-events:none;z-index:5;font-size:12px;line-height:1.45;padding:6px 8px;border:1px solid var(--hairline);border-radius:6px;background:var(--color-panel);color:var(--color-fg);white-space:nowrap';d.appendChild(tip);
   const g=s.selectAll('g.hmcell').data(shown).join('g').attr('class','hmcell')
-    .on('pointerleave',()=>tip.style.display='none').on('pointermove',(e,c)=>{tip.innerHTML='<b>'+f0(c.i*dx)+' to '+f0((c.i+1)*dx)+' lb/ft<br>'+c.j*dy+' to '+(c.j+1)*dy+' bbl/ft</b><br>Average '+f0(c.v)+' BOE per 1,000 ft<br>Median '+f0(c.md)+'<br>'+c.n+' well'+(c.n>1?'s':'')+c.ops.filter(o=>col.has(o[0])).map(o=>'<br><span style="color:'+col.get(o[0])+';font-weight:600">'+o[0]+': '+o[1]+'</span>').join('');tip.style.display='block';
+    .on('pointerleave',()=>tip.style.display='none').on('pointermove',(e,c)=>{tip.innerHTML='<b>'+f0(Math.max(0,(c.i-.5)*dx))+' to '+f0((c.i+.5)*dx)+' lb/ft<br>'+c.j*dy+' to '+(c.j+1)*dy+' bbl/ft</b><br>Average '+f0(c.v)+' BOE per 1,000 ft<br>Median '+f0(c.md)+'<br>'+c.n+' well'+(c.n>1?'s':'')+c.ops.filter(o=>col.has(o[0])).map(o=>'<br><span style="color:'+col.get(o[0])+';font-weight:600">'+o[0]+': '+o[1]+'</span>').join('');tip.style.display='block';
       const r=d.getBoundingClientRect(),px=e.clientX-r.left,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>wd?px-14-tw:px+14)+'px';tip.style.top=Math.max(0,e.clientY-r.top-20)+'px'});
-  g.append('rect').attr('x',c=>x(c.i*dx)+1).attr('y',c=>y((c.j+1)*dy)+1).attr('width',Math.max(1,cw-2)).attr('height',Math.max(1,ch-2)).attr('rx',3).attr('fill',c=>fill(c.v));
+  g.append('rect').attr('x',c=>x((c.i-.5)*dx)+1).attr('y',c=>y((c.j+1)*dy)+1).attr('width',Math.max(1,cw-2)).attr('height',Math.max(1,ch-2)).attr('rx',3).attr('fill',c=>fill(c.v));
   const dots=$('dots').checked?rows.filter(w=>col.has(w.op)):[];
   s.selectAll('circle.hmpt').data(dots).join('circle').attr('class','hmpt').attr('cx',w=>x(X.v(w))).attr('cy',w=>y(Y.v(w))).attr('r',wd<520?2.4:3.4)
     .attr('fill',w=>col.get(w.op)).attr('stroke','#fff').attr('stroke-width',1).style('pointer-events','none')
-    .style('display',w=>X.v(w)>=xe[0]*dx&&X.v(w)<(xe[1]+1)*dx&&Y.v(w)>=ye[0]*dy&&Y.v(w)<(ye[1]+1)*dy?null:'none');
-  if(cw>=22&&ch>=14)g.append('text').attr('x',c=>x((c.i+.5)*dx)).attr('y',c=>y((c.j+.5)*dy)+4).attr('text-anchor','middle').attr('font-size',11).style('fill',c=>d3.lab(fill(c.v)).l>60?'#111':'#fff').style('paint-order','stroke').style('stroke',c=>fill(c.v)).style('stroke-width','4px').text(c=>c.n).raise();
+    .style('display',w=>X.v(w)>=(xe[0]-.5)*dx&&X.v(w)<(xe[1]+.5)*dx&&Y.v(w)>=ye[0]*dy&&Y.v(w)<(ye[1]+1)*dy?null:'none');
+  if(cw>=22&&ch>=14)g.append('text').attr('x',c=>x((c.i-.5)*dx)+5).attr('y',c=>y((c.j+1)*dy)+13).attr('text-anchor','start').attr('font-size',11).style('fill',c=>d3.lab(fill(c.v)).l>60?'#111':'#fff').style('paint-order','stroke').style('stroke',c=>fill(c.v)).style('stroke-width','4px').text(c=>c.n).raise();
   s.selectAll('g.hmcell text').each(function(){s.node().appendChild(this)});
   s.selectAll('text').style('pointer-events','none');
   const hid=d3.sum(cells.filter(c=>c.n<min),c=>c.n);
   $('note').textContent=rows.length+' wells with 3 months of production, proppant and fluid filed, a completion date and at least 1,500 ft of lateral; the same filing errors are left out as on the two charts above.'+(hmC.iso?' Only '+(hmC.iso=='Other'?'the operators not highlighted':hmC.iso)+' is in the cells; the axes and colour scale stay those of all operators. Click the name again to go back.':'')+(hid?' '+hid+' of them sit in cells with fewer than '+min+' wells, which are not drawn.':'')+' A shade says what the wells in that cell did, not what the intensity alone caused: operator, area and year differ between cells.';
-  $('tb').innerHTML='<table><tr><th>Proppant, lb/ft</th><th>Fluid, bbl/ft</th><th>Wells</th><th>Average BOE / 1,000 ft</th><th>Median</th></tr>'+shown.slice().sort((a,b)=>a.i-b.i||a.j-b.j).map(c=>'<tr><td>'+f0(c.i*dx)+' to '+f0((c.i+1)*dx)+'</td><td>'+c.j*dy+' to '+(c.j+1)*dy+'</td><td>'+c.n+'</td><td>'+f0(c.v)+'</td><td>'+f0(c.md)+'</td></tr>').join('')+'</table>'}
+  $('tb').innerHTML='<table><tr><th>Proppant, lb/ft</th><th>Fluid, bbl/ft</th><th>Wells</th><th>Average BOE / 1,000 ft</th><th>Median</th></tr>'+shown.slice().sort((a,b)=>a.i-b.i||a.j-b.j).map(c=>'<tr><td>'+f0(Math.max(0,(c.i-.5)*dx))+' to '+f0((c.i+.5)*dx)+'</td><td>'+c.j*dy+' to '+(c.j+1)*dy+'</td><td>'+c.n+'</td><td>'+f0(c.v)+'</td><td>'+f0(c.md)+'</td></tr>').join('')+'</table>'}
 document.getElementById('hmfm').onchange=e=>{hmFm=e.target.value;cyGrid()};document.getElementById('hmdots').onchange=cyGrid;
 document.getElementById('hmbin').onchange=cyGrid;document.getElementById('hmmin').onchange=cyGrid;
 /* all the charts share one span of completion years; the timeline stays at the bottom of the window while any of them is on screen */
