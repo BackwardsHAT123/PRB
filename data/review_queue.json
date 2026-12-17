@@ -1,12 +1,117 @@
 {
-"updated": "2026-12-15",
+"updated": "2026-12-17",
 "wells": [
 {
-"a": "49-019-35391",
-"n": "Billie Jean King-C 18N 4276-7-7 ShA-1H",
+"a": "49-009-50698",
+"n": "PROSPER 3368-1-N32H",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-50701",
+"n": "PROSPER FED 3368-1-N30H",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-50707",
+"n": "PROSPER FED 3368-1-N28H",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51006",
+"n": "Luke Brine Fed 15-033771-1XNH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51007",
+"n": "Luke Brine Fed 15-033771-2XTH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51008",
+"n": "Luke Brine Fed 15-033771-3XNH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51009",
+"n": "Luke Brine Fed 15-033771-5XNH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51010",
+"n": "Luke Brine Fed 15-033771-5XTH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51015",
+"n": "Provo 43MXH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51016",
+"n": "Provo 44MXH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51017",
+"n": "Provo 42MXH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51018",
+"n": "Provo 41MXH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-009-51019",
+"n": "Provo 31FXH",
+"why": "no header page",
+"cty": "Converse",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-019-43080",
+"n": "HELIOS 3321-01H",
 "why": "no header page",
 "cty": "Johnson",
-"first_seen": "2026-12-15"
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-019-43081",
+"n": "HELIOS 3422-02H",
+"why": "no header page",
+"cty": "Johnson",
+"first_seen": "2026-12-17"
+},
+{
+"a": "49-019-43082",
+"n": "HELIOS 3422-03H",
+"why": "no header page",
+"cty": "Johnson",
+"first_seen": "2026-12-17"
 }
 ]
 }
