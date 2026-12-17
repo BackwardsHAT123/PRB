@@ -1,4 +1,4 @@
-# PRB survey coverage (generated 2026-12-16 by tools/survey_coverage.py)
+# PRB survey coverage (generated 2026-12-17 by tools/survey_coverage.py)
 
 3866 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
 
@@ -6,11 +6,11 @@
 
 | Source | Wells | Share |
 |---|---|---|
-| survey | 1957 | 51% |
+| survey | 1962 | 51% |
 | cert form | 215 | 6% |
 | design/plat | 49 | 1% |
 | state track | 714 | 18% |
-| straight | 931 | 24% |
+| straight | 926 | 24% |
 
 ## ?
 
@@ -26,8 +26,8 @@
 | Anschutz | 22 | 83 | 10 | 46 | 8 | 169 | 13% |
 | Ballard Petroleum | 119 | 1 | 9 | 14 | 20 | 163 | 73% |
 | Devon | 87 | 0 | 0 | 9 | 57 | 153 | 57% |
-| EMEP II | 84 | 0 | 0 | 21 | 16 | 121 | 69% |
-| Peak Powder River | 84 | 2 | 0 | 0 | 28 | 114 | 74% |
+| EMEP II | 88 | 0 | 0 | 21 | 12 | 121 | 73% |
+| Peak Powder River | 85 | 2 | 0 | 0 | 27 | 114 | 75% |
 | Citation | 11 | 0 | 0 | 0 | 68 | 79 | 14% |
 | WRC Energy | 6 | 1 | 0 | 15 | 4 | 26 | 23% |
 | Navigation Powder River | 7 | 7 | 0 | 3 | 2 | 19 | 37% |
