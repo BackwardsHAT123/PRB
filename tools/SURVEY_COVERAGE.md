@@ -1,6 +1,6 @@
-# PRB survey coverage (generated 2026-12-17 by tools/survey_coverage.py)
+# PRB survey coverage (generated 2026-12-18 by tools/survey_coverage.py)
 
-3866 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
+3882 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
 
 ## All wells by source
 
@@ -9,7 +9,7 @@
 | survey | 1962 | 51% |
 | cert form | 215 | 6% |
 | design/plat | 49 | 1% |
-| state track | 714 | 18% |
+| state track | 730 | 19% |
 | straight | 926 | 24% |
 
 ## ?
@@ -57,12 +57,12 @@
 | Operator | survey | cert form | design/plat | state track | straight | total | % surveyed |
 |---|---|---|---|---|---|---|---|
 | Continental | 424 | 0 | 0 | 79 | 210 | 713 | 59% |
-| Devon | 187 | 0 | 0 | 69 | 105 | 361 | 52% |
+| Devon | 187 | 0 | 0 | 74 | 105 | 366 | 51% |
 | Anschutz | 159 | 0 | 5 | 33 | 58 | 255 | 62% |
-| Oxy | 93 | 0 | 0 | 78 | 66 | 237 | 39% |
+| Oxy | 93 | 0 | 0 | 81 | 66 | 240 | 39% |
 | EOG | 122 | 0 | 0 | 23 | 48 | 193 | 63% |
+| 1876 Resources | 22 | 0 | 0 | 100 | 17 | 139 | 16% |
 | WRC Energy | 42 | 0 | 0 | 69 | 27 | 138 | 30% |
-| 1876 Resources | 22 | 0 | 0 | 95 | 17 | 134 | 16% |
 | Sage Butte | 59 | 0 | 0 | 9 | 31 | 99 | 60% |
 | Rockies Resources | 5 | 0 | 0 | 6 | 13 | 24 | 21% |
 | Chesapeake | 1 | 0 | 0 | 0 | 13 | 14 | 7% |
@@ -89,7 +89,7 @@
 | Operator | survey | cert form | design/plat | state track | straight | total | % surveyed |
 |---|---|---|---|---|---|---|---|
 | Anschutz | 39 | 0 | 19 | 83 | 20 | 161 | 24% |
-| EOG | 15 | 0 | 0 | 0 | 4 | 19 | 79% |
+| EOG | 15 | 0 | 0 | 3 | 4 | 22 | 68% |
 | WRC Energy | 11 | 0 | 0 | 2 | 0 | 13 | 85% |
 | Atx Energy Partners | 8 | 0 | 0 | 0 | 5 | 13 | 62% |
 | Prima Exploration | 10 | 0 | 0 | 0 | 0 | 10 | 100% |
