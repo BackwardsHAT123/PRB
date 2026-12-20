@@ -42,6 +42,7 @@ jobs:
       - run: pip install --quiet numpy
         if: steps.gate.outputs.skip != 'true'
       - name: Refresh production and rebuild tables
+        id: refresh
         if: steps.gate.outputs.skip != 'true'
         env:
           N: ${{ github.event.inputs.wells || '300' }}
@@ -54,6 +55,11 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -qm "Daily production refresh"
           for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 15; done; exit 1
+      - name: Fail the run if the state site blocked it
+        if: steps.refresh.outputs.blocked == 'true'
+        run: |
+          echo "::error::The state site stopped answering; wells read before that were saved. The backup schedule will retry."
+          exit 1
       - name: Open an issue if the run failed
         if: failure()
         env:
