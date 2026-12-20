@@ -1,16 +1,16 @@
-# PRB survey coverage (generated 2026-12-16 by tools/survey_coverage.py)
+# PRB survey coverage (generated 2026-12-20 by tools/survey_coverage.py)
 
-3866 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
+3882 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
 
 ## All wells by source
 
 | Source | Wells | Share |
 |---|---|---|
-| survey | 1957 | 51% |
+| survey | 1971 | 51% |
 | cert form | 215 | 6% |
 | design/plat | 49 | 1% |
-| state track | 714 | 18% |
-| straight | 931 | 24% |
+| state track | 730 | 19% |
+| straight | 917 | 24% |
 
 ## ?
 
@@ -26,9 +26,9 @@
 | Anschutz | 22 | 83 | 10 | 46 | 8 | 169 | 13% |
 | Ballard Petroleum | 119 | 1 | 9 | 14 | 20 | 163 | 73% |
 | Devon | 87 | 0 | 0 | 9 | 57 | 153 | 57% |
-| EMEP II | 84 | 0 | 0 | 21 | 16 | 121 | 69% |
-| Peak Powder River | 84 | 2 | 0 | 0 | 28 | 114 | 74% |
-| Citation | 11 | 0 | 0 | 0 | 68 | 79 | 14% |
+| EMEP II | 88 | 0 | 0 | 21 | 12 | 121 | 73% |
+| Peak Powder River | 86 | 2 | 0 | 0 | 26 | 114 | 75% |
+| Citation | 12 | 0 | 0 | 0 | 67 | 79 | 15% |
 | WRC Energy | 6 | 1 | 0 | 15 | 4 | 26 | 23% |
 | Navigation Powder River | 7 | 7 | 0 | 3 | 2 | 19 | 37% |
 | True Oil | 10 | 0 | 0 | 0 | 4 | 14 | 71% |
@@ -56,14 +56,14 @@
 
 | Operator | survey | cert form | design/plat | state track | straight | total | % surveyed |
 |---|---|---|---|---|---|---|---|
-| Continental | 424 | 0 | 0 | 79 | 210 | 713 | 59% |
-| Devon | 187 | 0 | 0 | 69 | 105 | 361 | 52% |
+| Continental | 426 | 0 | 0 | 79 | 208 | 713 | 60% |
+| Devon | 189 | 0 | 0 | 74 | 103 | 366 | 52% |
 | Anschutz | 159 | 0 | 5 | 33 | 58 | 255 | 62% |
-| Oxy | 93 | 0 | 0 | 78 | 66 | 237 | 39% |
+| Oxy | 93 | 0 | 0 | 81 | 66 | 240 | 39% |
 | EOG | 122 | 0 | 0 | 23 | 48 | 193 | 63% |
+| 1876 Resources | 22 | 0 | 0 | 100 | 17 | 139 | 16% |
 | WRC Energy | 42 | 0 | 0 | 69 | 27 | 138 | 30% |
-| 1876 Resources | 22 | 0 | 0 | 95 | 17 | 134 | 16% |
-| Sage Butte | 59 | 0 | 0 | 9 | 31 | 99 | 60% |
+| Sage Butte | 62 | 0 | 0 | 9 | 28 | 99 | 63% |
 | Rockies Resources | 5 | 0 | 0 | 6 | 13 | 24 | 21% |
 | Chesapeake | 1 | 0 | 0 | 0 | 13 | 14 | 7% |
 | Finley Resources | 0 | 0 | 0 | 10 | 2 | 12 | 0% |
@@ -89,7 +89,7 @@
 | Operator | survey | cert form | design/plat | state track | straight | total | % surveyed |
 |---|---|---|---|---|---|---|---|
 | Anschutz | 39 | 0 | 19 | 83 | 20 | 161 | 24% |
-| EOG | 15 | 0 | 0 | 0 | 4 | 19 | 79% |
+| EOG | 15 | 0 | 0 | 3 | 4 | 22 | 68% |
 | WRC Energy | 11 | 0 | 0 | 2 | 0 | 13 | 85% |
 | Atx Energy Partners | 8 | 0 | 0 | 0 | 5 | 13 | 62% |
 | Prima Exploration | 10 | 0 | 0 | 0 | 0 | 10 | 100% |
@@ -107,10 +107,10 @@
 
 ## Never read (straight line or state track, not permits)
 
-413 wells; largest groups:
+412 wells; largest groups:
 
 * Converse / Devon: 55
-* Converse / Continental: 52
+* Converse / Continental: 51
 * Converse / 1876 Resources: 50
 * Converse / Oxy: 43
 * Johnson / Anschutz: 39
