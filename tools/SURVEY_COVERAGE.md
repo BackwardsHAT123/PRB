@@ -1,4 +1,4 @@
-# PRB survey coverage (generated 2026-12-19 by tools/survey_coverage.py)
+# PRB survey coverage (generated 2026-12-20 by tools/survey_coverage.py)
 
 3882 wells on the map. Do not edit by hand; narrative history is in SURVEY_STATUS.md.
 
@@ -6,11 +6,11 @@
 
 | Source | Wells | Share |
 |---|---|---|
-| survey | 1968 | 51% |
+| survey | 1971 | 51% |
 | cert form | 215 | 6% |
 | design/plat | 49 | 1% |
 | state track | 730 | 19% |
-| straight | 920 | 24% |
+| straight | 917 | 24% |
 
 ## ?
 
@@ -28,7 +28,7 @@
 | Devon | 87 | 0 | 0 | 9 | 57 | 153 | 57% |
 | EMEP II | 88 | 0 | 0 | 21 | 12 | 121 | 73% |
 | Peak Powder River | 86 | 2 | 0 | 0 | 26 | 114 | 75% |
-| Citation | 11 | 0 | 0 | 0 | 68 | 79 | 14% |
+| Citation | 12 | 0 | 0 | 0 | 67 | 79 | 15% |
 | WRC Energy | 6 | 1 | 0 | 15 | 4 | 26 | 23% |
 | Navigation Powder River | 7 | 7 | 0 | 3 | 2 | 19 | 37% |
 | True Oil | 10 | 0 | 0 | 0 | 4 | 14 | 71% |
@@ -63,7 +63,7 @@
 | EOG | 122 | 0 | 0 | 23 | 48 | 193 | 63% |
 | 1876 Resources | 22 | 0 | 0 | 100 | 17 | 139 | 16% |
 | WRC Energy | 42 | 0 | 0 | 69 | 27 | 138 | 30% |
-| Sage Butte | 60 | 0 | 0 | 9 | 30 | 99 | 61% |
+| Sage Butte | 62 | 0 | 0 | 9 | 28 | 99 | 63% |
 | Rockies Resources | 5 | 0 | 0 | 6 | 13 | 24 | 21% |
 | Chesapeake | 1 | 0 | 0 | 0 | 13 | 14 | 7% |
 | Finley Resources | 0 | 0 | 0 | 10 | 2 | 12 | 0% |
