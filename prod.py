@@ -158,8 +158,9 @@ def fetch_days_wyoprod(pkey, gap=3):
     return days
 
 
-def refresh(path, items, log, max_per_run=60, stale_days=25, gap=4):
-    """items: [(api, pkey)]. Fetch wells that have no data yet first, then the stalest, up to max_per_run."""
+def refresh(path, items, log, max_per_run=60, stale_days=25, gap=4, status=None):
+    """items: [(api, pkey)]. Fetch wells that have no data yet first, then the stalest, up to max_per_run.
+    status: optional dict; status['blocked'] is set True when the state stopped answering and the run was cut short."""
     res = json.load(open(path)) if os.path.exists(path) else {}
     today = datetime.date.today()
     def age(api):
@@ -172,6 +173,8 @@ def refresh(path, items, log, max_per_run=60, stale_days=25, gap=4):
         if txt is None:
             if not fetch(CONTROL):
                 log("production: export blocked (control well failed too); stopping")
+                if status is not None:
+                    status["blocked"] = True
                 break
             continue
         d = parse(txt) if txt else None

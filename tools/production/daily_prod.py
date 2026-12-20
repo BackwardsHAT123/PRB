@@ -21,7 +21,8 @@ wells = json.loads(s[i:j])
 pk = {v["API Number"]: k for k, v in json.load(open(update.HEADERS)).items()}
 items = [(w["a"], prod.short_api(w["a"])) for w in wells if w["a"] in pk and not w.get("pr")]
 log(f"{len(items)} wells eligible; refreshing up to {N}")
-prod.refresh(update.PRODUCTION, items, log, max_per_run=N, stale_days=1)   # always the N oldest, so refreshes stay spread out
+status = {}
+prod.refresh(update.PRODUCTION, items, log, max_per_run=N, stale_days=1, status=status)   # always the N oldest, so refreshes stay spread out
 
 
 def drop_orphans(path, on_map, log):
@@ -65,3 +66,8 @@ for f in ("wells", "bench", "curves", "grid", "sections", "wellcurves"):
 shutil.rmtree(T)
 subprocess.run([sys.executable, "tools/production/build_prod.py"], check=True)   # swaps only the live page's data line
 log("dashboard tables and production page rebuilt")
+if status.get("blocked"):   # the workflow commits whatever was read, then marks the run failed so the backup schedule retries
+    log("BLOCKED: the state site stopped answering; this run is incomplete")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write("blocked=true\n")
