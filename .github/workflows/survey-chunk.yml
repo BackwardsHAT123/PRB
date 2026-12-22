@@ -22,7 +22,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  pause:                      # scheduled runs do nothing before this date (Mountain time); "Run workflow" by hand still works
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+    steps:
+      - id: d
+        env:
+          PAUSE_UNTIL: "2027-01-02"
+        run: |
+          today=$(TZ=America/Denver date +%F); go=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [[ "$today" < "$PAUSE_UNTIL" ]]; then go=false; echo "Paused until $PAUSE_UNTIL"; fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
   survey:
+    needs: pause
+    if: needs.pause.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
