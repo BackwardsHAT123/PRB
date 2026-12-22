@@ -2,7 +2,7 @@ name: Daily data update
 
 on:
   schedule:
-    - cron: "30 11 * * *"   # backup only: Tom's Mac starts this at 4:30 am Mountain
+    - cron: "30 11 * * *"   # 4:30 am Mountain (GitHub often starts it late)
   workflow_dispatch:
 
 permissions:

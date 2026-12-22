@@ -2,8 +2,8 @@ name: Daily production refresh
 
 # The 300 stalest wells every day (no data first, then oldest fetch): the ~3,900 wells cycle in about 2 weeks.
 # Separate from the daily data update so slow header days cannot crowd it out. Also rebuilds the dashboard tables
-# and the production page data. Tom's Mac starts it at 1:22 am (workflow_dispatch); the 08:22 UTC schedule is a
-# backup that does nothing if such a run already succeeded in the last 20 hours (GitHub starts schedules late).
+# and the production page data. Runs on the 08:22 UTC schedule (GitHub often starts it late);
+# it does nothing if a run started by hand already succeeded in the last 20 hours.
 on:
   schedule:
     - cron: "22 8 * * *"
