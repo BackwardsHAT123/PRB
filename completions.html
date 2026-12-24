@@ -107,6 +107,9 @@ h1,.px-title{font:700 clamp(24px,3.4vw,30px)/1.15 var(--font-anthropic-sans)!imp
 <div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:12.5px"><label>Formation <select id="rdfm"></select></label><label>Operator <select id="rdop"></select></label></div>
 <div id="rdlg" style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
 <div id="rdkpi" style="margin:8px 0"></div><div id="rdc"></div><p class="note" id="rdnote"></p><details><summary style="font-size:12.5px;cursor:pointer">Figures as a table</summary><div class="scroll" id="rdtb"></div></details></div>
+<div class="card" style="margin-bottom:12px"><h2>Value over average (VOA): operator averages against the formation average</h2>
+<div id="valg" style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:8px 0"></div>
+<div id="vac"></div><p class="note" id="vanote"></p><details><summary style="font-size:12.5px;cursor:pointer">Figures as a table</summary><div class="scroll" id="vatb"></div></details></div>
 <div class="grid2"><div class="card"><h2>Sand per lateral foot, by operator (median, lb/ft)</h2><div id="c1"></div></div>
 <div class="card"><h2>Stages and stage spacing</h2><div id="c2"></div></div></div>
 <div class="grid2"><div class="card"><h2>Fluid system (wells)</h2><div id="c3"></div><p class="note">Hybrid / "mentions both" = slickwater plus gel or crosslink appear in the filing; the split is not stated at well level.</p></div>
@@ -385,7 +388,7 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
   const all=every.filter(w=>w.fm==fm),inFm=shownW.filter(w=>w.fm==fm),opn=d3.rollups(inFm,a=>a.length,w=>w.op).sort((a,b)=>b[1]-a[1]),op=opn.some(o=>o[0]==rdOp)?rdOp:'*';
   $('op').innerHTML='<option value="*">All operators</option>'+opn.map(([k,n])=>'<option value="'+k.replace(/"/g,'&quot;')+'">'+k+' ('+n+')</option>').join('');$('op').value=op;
   const box=$('c'),lg=$('lg');box.innerHTML='';
-  if(!inFm.length){box.innerHTML='<div class="note">No wells with all five figures for this selection.</div>';lg.innerHTML='';$('kpi').innerHTML='';$('note').textContent='';$('tb').innerHTML='';return}
+  if(!inFm.length){box.innerHTML='<div class="note">No wells with all five figures for this selection.</div>';lg.innerHTML='';$('kpi').innerHTML='';cyVoa(null);$('note').textContent='';$('tb').innerHTML='';return}
   const col=cyColors(),avg=a=>RD_AX.map(x=>d3.mean(a,x.v)),base=avg(all),one=op!='*',oc=col.get(op)||'#eb6834';
   const dash='<span><svg width="26" height="10" style="vertical-align:-1px;margin-right:4px" aria-hidden="true"><line x1="0" x2="26" y1="5" y2="5" stroke="var(--color-fg)" stroke-width="2" stroke-dasharray="6 4"/></svg>'+fm+' average, all operators ('+all.length+' wells)</span>';
   if(one)lg.innerHTML=dash+'<span style="color:'+oc+';font-weight:600">&#9473; '+op+' average</span><span><span style="color:'+oc+';opacity:.5">&#9472;</span> each of its wells</span>';
@@ -437,7 +440,38 @@ function cyRadar(){const $=x=>document.getElementById('rd'+x),span=cySpan,X=CY_P
     const iso=rdC.iso&&rdC.iso!='Other'&&g.find(o=>o.k==rdC.iso);def=iso?hits.find(h=>h.vals==iso.m):hits.find(h=>h.vals==base)}
   kshow(def);
   $('note').textContent='Each leg runs from 0% at the centre to 100% at the rim. '+(one?'100% is the 98th percentile of '+op+'’s '+fm+' wells for that measure; values past it, the dashed average included, are drawn on the rim.':'100% is the highest '+fm+' operator average for that measure.')+' Only wells with all five figures, a completion date, at least 1,500 ft of lateral and 5 to 150 stages are used, and the same filing errors are left out as above. The dashed average covers every operator in the formation for the years on the timeline. Further out means more, not necessarily better.';
-  $('tb').innerHTML='<table><tr><th>'+(one?'Well':'Operator')+'</th><th>Wells</th>'+RD_AX.map(x=>'<th>'+x.n+x.u.replace(' ',', ')+'</th>').join('')+'</tr>'+[[fm+' average',all.length,base],...table].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td>'+r[2].map((v,i)=>'<td>'+RD_AX[i].f(v)+'</td>').join('')+'</tr>').join('')+'</table>'}
+  $('tb').innerHTML='<table><tr><th>'+(one?'Well':'Operator')+'</th><th>Wells</th>'+RD_AX.map(x=>'<th>'+x.n+x.u.replace(' ',', ')+'</th>').join('')+'</tr>'+[[fm+' average',all.length,base],...table].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td>'+r[2].map((v,i)=>'<td>'+RD_AX[i].f(v)+'</td>').join('')+'</tr>').join('')+'</table>';
+  cyVoa({fm,all,inFm,op,col,oc,iso:one?null:rdC.iso})}
+/* VOA bars: each operator average divided by the formation average, minus 1, for the radar's five measures plus pumping rate; follows the radar's formation and operator choices */
+const VA_AX=RD_AX.concat([{n:'Pumping rate',u:' bpm',v:w=>w.rate>=20&&w.rate<=150?w.rate:null,f:d3.format(',.1f')}]),vaF=v=>Math.abs(v)<.005?'0':d3.format('+.2f')(v);
+function cyVoa(c){const $=x=>document.getElementById('va'+x),box=$('c');box.innerHTML='';$('tb').innerHTML='';
+  if(!c){$('lg').innerHTML='';$('note').textContent='';box.innerHTML='<div class="note">No wells with all five figures for this selection.</div>';return}
+  const {fm,all,inFm,op,col,oc,iso}=c,avg=a=>VA_AX.map(x=>d3.mean(a,x.v)),nr=a=>a.filter(w=>VA_AX[5].v(w)!=null).length,base=avg(all);
+  const gs=(op!='*'?[op]:iso?[iso]:[...col.keys()]).map(k=>({k,name:k=='Other'?'All others':k,c:op!='*'?oc:k=='Other'?'var(--cds-chart-axis)':col.get(k),a:inFm.filter(w=>op!='*'||k!='Other'?w.op==k:!col.has(w.op))})).filter(g=>g.a.length);
+  gs.forEach(g=>{g.m=avg(g.a);g.v=g.m.map((v,i)=>v==null||!base[i]?null:v/base[i]-1);g.nr=nr(g.a)});
+  $('lg').innerHTML=gs.map(g=>'<span style="color:'+g.c+';font-weight:600">'+cyMark(d3.symbolSquare,g.c)+g.name+' ('+g.a.length+' well'+(g.a.length>1?'s':'')+')</span>').join('')+'<span>against the '+fm+' average, all operators ('+all.length+' wells)</span>';
+  if(!gs.length){box.innerHTML='<div class="note">None of the chosen operators has wells with all five figures in the '+fm+'.</div>';$('note').textContent='';return}
+  const d=document.createElement('div');d.style.cssText='position:relative;min-width:0';box.appendChild(d);
+  const wd=Math.max(d.clientWidth,320),narrow=wd<640,m={l:46,r:10,t:18,b:narrow?40:46},h=320;
+  const x0=d3.scaleBand(VA_AX.map((x,i)=>i),[m.l,wd-m.r]).paddingInner(.22).paddingOuter(.08),x1=d3.scaleBand(gs.map(g=>g.k),[0,x0.bandwidth()]).padding(.1);
+  const vs=gs.flatMap(g=>g.v).filter(v=>v!=null),ext=d3.extent(vs.concat([0]));if(ext[1]-ext[0]<.2){ext[0]=Math.min(ext[0],-.1);ext[1]=Math.max(ext[1],.1)}
+  const y=d3.scaleLinear([ext[0]-(ext[1]-ext[0])*.08,ext[1]+(ext[1]-ext[0])*.08],[h-m.b,m.t]).nice();
+  const s=d3.select(d).append('svg').attr('width',wd).attr('height',h).style('display','block').attr('role','img').attr('aria-label','Value over average for each operator against the '+fm+' average');
+  s.append('g').attr('transform','translate('+m.l+',0)').call(d3.axisLeft(y).ticks(6).tickFormat(v=>v?vaF(v):'0').tickSize(-(wd-m.l-m.r))).call(g=>{g.select('.domain').remove();g.selectAll('line').attr('stroke','var(--cds-chart-grid)')});
+  s.append('line').attr('x1',m.l).attr('x2',wd-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','var(--color-fg)').attr('stroke-width',1.5);
+  s.append('text').attr('x',2).attr('y',10).attr('font-size',11).attr('fill','var(--color-fg-muted)').text('VOA');
+  VA_AX.forEach((x,i)=>{const cx=x0(i)+x0.bandwidth()/2;
+    s.append('text').attr('x',cx).attr('y',h-m.b+16).attr('text-anchor','middle').attr('font-size',narrow?10.5:12).attr('font-weight',600).text(narrow&&i==0?'BOE/1,000 ft':x.n);
+    s.append('text').attr('x',cx).attr('y',h-m.b+31).attr('text-anchor','middle').attr('font-size',narrow?9.5:11).attr('fill','var(--color-fg-muted)').text('avg '+(base[i]==null?'n/a':x.f(base[i])+x.u))});
+  const tip=document.createElement('div');tip.style.cssText='position:absolute;display:none;pointer-events:none;z-index:5;font-size:12px;line-height:1.45;padding:6px 8px;border:1px solid var(--hairline);border-radius:6px;background:var(--color-panel);color:var(--color-fg);white-space:nowrap';d.appendChild(tip);
+  const bars=gs.flatMap(g=>g.v.map((v,i)=>({g,i,v}))).filter(b=>b.v!=null),bw=x1.bandwidth();
+  s.selectAll('rect.vabar').data(bars).join('rect').attr('class','vabar').attr('x',b=>x0(b.i)+x1(b.g.k)).attr('width',bw).attr('y',b=>Math.min(y(b.v),y(0))).attr('height',b=>Math.max(1,Math.abs(y(b.v)-y(0)))).attr('rx',2).attr('fill',b=>b.g.c)
+    .on('pointerleave',()=>tip.style.display='none').on('pointermove',(e,b)=>{const x=VA_AX[b.i];tip.innerHTML='<b style="color:'+b.g.c+'">'+b.g.name+'</b><br>'+x.n+': '+x.f(b.g.m[b.i])+x.u+'<br>'+fm+' average: '+x.f(base[b.i])+x.u+'<br><b>VOA '+vaF(b.v)+'</b>'+(b.i==5?'<br><span style="color:var(--color-fg-muted)">'+b.g.nr+' of '+b.g.a.length+' wells have a rate filed</span>':'');tip.style.display='block';
+      const r=d.getBoundingClientRect(),px=e.clientX-r.left,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>wd?px-14-tw:px+14)+'px';tip.style.top=Math.max(0,e.clientY-r.top-20)+'px'});
+  if(bw>=21)s.selectAll('text.vav').data(bars).join('text').attr('class','vav').attr('x',b=>x0(b.i)+x1(b.g.k)+bw/2).attr('y',b=>b.v>=0?y(b.v)-4:y(b.v)+12).attr('text-anchor','middle').attr('font-size',bw>=40?11:bw>=30?10:9).attr('fill','var(--color-fg)').style('pointer-events','none').text(b=>bw>=30?vaF(b.v):vaF(b.v).replace(/^([+\-−])0\./,'$1.'));
+  const ra=nr(all);
+  $('note').textContent='VOA = operator average ÷ the '+fm+' average − 1, so 0 is average, +1 is double the average and −0.5 is half. The average covers every operator in the formation for the years on the timeline; the wells are the same as on the radar (all five figures, a completion date, at least 1,500 ft of lateral, 5 to 150 stages, the same filing errors left out). Pumping rate is the average treating rate as filed, 20 to 150 bpm, from the wells that have one ('+ra+' of '+all.length+' in the average). Operators follow the radar: one picked in its Operator list, the one clicked in its legend, or else the highlighted operators. A bar shows what an operator\'s wells did on average, not what caused it: area, year and well count differ.';
+  $('tb').innerHTML='<table><tr><th>Operator</th><th>Wells</th>'+VA_AX.map(x=>'<th>'+x.n+' VOA</th>').join('')+'</tr><tr><td>'+fm+' average</td><td>'+all.length+'</td>'+VA_AX.map((x,i)=>'<td>0 ('+(base[i]==null?'n/a':x.f(base[i])+x.u)+')</td>').join('')+'</tr>'+gs.map(g=>'<tr><td>'+g.name+'</td><td>'+g.a.length+'</td>'+g.v.map((v,i)=>'<td>'+(v==null?'n/a':vaF(v)+' ('+VA_AX[i].f(g.m[i])+VA_AX[i].u+')')+'</td>').join('')+'</tr>').join('')+'</table>'}
 document.getElementById('rdfm').onchange=e=>{rdFm=e.target.value;cyRadar()};document.getElementById('rdop').onchange=e=>{rdOp=e.target.value;cyRadar()};
 /* all the charts share one span of completion years; the timeline stays at the bottom of the window while any of them is on screen */
 const cyCards=['cyc','sdc','ltc','ppc','flc','hmc','rdc'].map(i=>document.getElementById(i).closest('.card')),cyWrap=document.createElement('div');cyCards[0].before(cyWrap);cyWrap.append(...cyCards);
@@ -447,7 +481,8 @@ const cyPair=['hmc','rdc'].map(i=>document.getElementById(i));
 function cyAlign(){cyPair.forEach(c=>c.style.paddingTop='');if(cyCards[5].offsetTop!=cyCards[6].offsetTop)return;
   const [a,b]=cyPair.map(c=>c.getBoundingClientRect().top);if(a!=b)cyPair[a<b?0:1].style.paddingTop=Math.abs(a-b)+'px'}
 const cyWatch=new ResizeObserver(cyAlign);cyPair.forEach(c=>{for(let e=c.previousElementSibling;e;e=e.previousElementSibling)cyWatch.observe(e)});cyWatch.observe(cyRow);
-const cyTl=cyTimeline(cyRow,()=>cyChart());
+const vaCard=document.getElementById('vac').closest('.card');cyRow.after(vaCard);
+const cyTl=cyTimeline(vaCard,()=>cyChart());
 let cySpan=null;
 const cyBoe=cyMake('lt',{scatter:true,fm:'Niobrara',iso:null,m:()=>({ok:w=>w.b3,v:w=>w.b3/w.len*1000,u:'BOE per 1,000 ft',unit:'BOE / 1,000 ft',dec:',.0f',aria:'First 3 months BOE per 1,000 ft of lateral',total:w=>f0(w.b3)+' BOE in 3 months',
    need:'3 months of production, a completion date and at least 1,500 ft of lateral. BOE = oil + gas / 6; a first month under 10 producing days adds a 4th month',none:'No wells with 3 months of production, a completion date and a lateral length for this selection.'})});
